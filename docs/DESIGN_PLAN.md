@@ -107,6 +107,32 @@ Build these in `src/components/ui/` (new), each with desktop / mobile / TV focus
 
 **Preferences.** Single settings page with left-hand section list (desktop) / drill-down (mobile); live preview for theme and density.
 
+## 6a. TV (10-foot) experience — first-class from Phase 3
+
+TV is a launch target alongside desktop and mobile, not a later pass. Where this web client runs on TVs: the browser `layout-tv` mode (`components/layoutManager.js`) and the webOS / Tizen apps that wrap jellyfin-web. Each Browse/Details/Playback phase ships for all three layouts at once.
+
+**Layout & sizing**
+- Design at 1920×1080 with a 5% title-safe margin on every edge (~96 px horizontal, ~54 px vertical); nothing interactive inside the margin.
+- Type scale bumps via a `tv` theme variant: body ≥ 24 px, row titles ≥ 32 px, hero title ≥ 64 px. Minimum focus target ~ 80 px tall.
+- No hover-only affordances, no tiny icon buttons, no dense lists; TV always uses the "comfortable" density.
+
+**Focus & navigation**
+- One spatial-navigation model for all new components: a `useFocusable` hook built on (or wrapping) the existing `focusManager.js`, so legacy and new pages behave the same with a remote.
+- Focus is always visible: scale (1.05–1.08) + accent outline/glow + raised shadow, animated at `duration.fast`. Never rely on colour alone.
+- Predictable D-pad rules: rows scroll horizontally and keep the focused card at a fixed anchor column; Up/Down moves between rows and **remembers the last column per row**; Back always goes up one level (close sheet → leave page → open rail), never exits unexpectedly.
+- Left from the first column opens the nav rail; the rail collapses to icons when focus leaves.
+- Focus restoration: returning to a page puts focus back on the item you came from.
+
+**Screens on TV**
+- **Home:** hero spotlight fills the top ~60% and updates its backdrop as you move along the first row (debounced ~300 ms); rows below.
+- **Details:** Play/Resume is focused on arrival; seasons are a horizontal tab row, episodes a horizontal row of landscape cards.
+- **Library:** grid with an on-screen A–Z rail reachable by Left; filters/sort open as a side sheet.
+- **Search:** on-screen keyboard grid plus voice-friendly input (the platform IME where available) with results to the right.
+- **Player:** OSD appears on any key; Left/Right seeks with accelerating steps and trickplay preview; Up opens track/quality sheet; Down shows chapters; OK toggles pause. Media keys (play/pause/stop/ff/rw) handled everywhere.
+
+**Performance on TV hardware**
+- TV SoCs are slow: cap simultaneous animations, avoid `backdrop-filter` blur on TV (use pre-blurred/scaled images), keep rows virtualised, request images at TV-appropriate sizes, and target ≤ 100 ms focus-move response.
+
 ## 7. Technical approach
 
 1. **Strangler pattern, page by page.** Keep `legacyRoutes` working; move a route from `legacyRoutes/*.ts` to `asyncRoutes/*.ts` only when its React replacement reaches parity. Never big-bang.
@@ -121,24 +147,25 @@ Build these in `src/components/ui/` (new), each with desktop / mobile / TV focus
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| **0 · Setup** | Fork, CI on fork, dev env against a test server, Storybook, `CHANGES-FORK.md`. | `npm start` runs against a real server; CI green. |
+| **0 · Setup** | Fork, CI on fork, dev env against a test server, Storybook, `CHANGES-FORK.md`, TV test rig (browser `layout-tv` at 1080p + at least one real webOS/Tizen device or emulator). | `npm start` runs against a real server; CI green; app loads on the TV rig. |
 | **1 · Foundations** | Tokens, type scale, theme refresh across all color schemes, icon set, motion tokens, legacy SCSS mapped to tokens. | Every existing page picks up the new palette/type without layout changes. |
-| **2 · Components** | `MediaCard`, `MediaRow`, `MediaGrid`, `Sheet`, form primitives, `AppShell`. | Components in Storybook with desktop/mobile/TV + a11y checks. |
-| **3 · Browse** | New shell, Home, Library, Search on new components. | Feature-flagged; parity with legacy home sections and filters. |
-| **4 · Details** | React item-details page (movies, series/seasons/episodes, music albums/artists, people). | `details` route moved from `legacyRoutes` to `asyncRoutes`. |
-| **5 · Playback** | New video OSD, now-playing bar, full-screen music player, queue. | Subtitles, audio tracks, trickplay, chapters, SyncPlay controls all work. |
-| **6 · Polish** | Login/server select, preferences, transitions, dynamic accent, TV pass. | Flag removed; legacy pages for these routes deleted in the fork. |
+| **2 · Components** | `MediaCard`, `MediaRow`, `MediaGrid`, `Sheet`, form primitives, `AppShell`, `useFocusable` spatial-nav hook, `tv` theme variant. | Components in Storybook with desktop/mobile/TV stories, a11y checks and D-pad focus tests. |
+| **3 · Browse** | New shell, Home, Library, Search on new components — desktop, mobile **and TV**. | Feature-flagged; parity with legacy home sections and filters; full remote-only walkthrough passes on the TV rig. |
+| **4 · Details** | React item-details page (movies, series/seasons/episodes, music albums/artists, people) for all three layouts. | `details` route moved from `legacyRoutes` to `asyncRoutes`; remote-only walkthrough passes. |
+| **5 · Playback** | New video OSD, now-playing bar, full-screen music player, queue, remote/media-key controls. | Subtitles, audio tracks, trickplay, chapters, SyncPlay controls all work, including with a TV remote. |
+| **6 · Polish** | Login/server select, preferences, transitions, dynamic accent, TV performance tuning on real hardware. | Flag removed; legacy pages for these routes deleted in the fork. |
 
 ## 9. Risks
 
 - **Upstream churn.** Upstream is actively migrating to React too; big edits to shared files will conflict. Mitigate with new-directory code and regular (weekly) rebases.
-- **TV / remote navigation.** Easy to break with new components. Every component ships with a focus test in `layout-tv`.
+- **TV / remote navigation.** Easy to break with new components. Every component ships with a focus test in `layout-tv`, and every phase ends with a remote-only walkthrough.
+- **TV hardware performance.** Older webOS/Tizen sets have weak CPUs/GPUs and older browser engines; check the build's browser targets cover them and profile on a real device each phase.
 - **Feature parity on details/player.** These pages hide many edge cases (live TV, recordings, multi-version media, external players). Keep the legacy page reachable behind the flag until parity is proven.
 - **Plugins & custom CSS.** Users' custom CSS and some plugins target legacy class names. Document breaking changes; keep key class names where cheap.
 
 ## 10. Open questions
 
-1. Desktop + mobile first, or should TV be a first-class target from Phase 3?
+1. ~~Desktop + mobile first, or TV first-class from Phase 3?~~ **Decided:** TV is first-class from Phase 3 (see §6a).
 2. Keep the existing 10 color schemes, or ship one polished dark + light and re-add others later?
 3. Intend to upstream parts of this (design tokens, components) or keep the fork independent?
 4. Name/branding for the fork (must not reuse Jellyfin trademarks for a distributed product).
