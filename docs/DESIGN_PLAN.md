@@ -1,6 +1,6 @@
 # Lantern — Design Plan
 
-Status: draft · Branch: `design/modern-ui-plan` · Based on upstream `jellyfin-web` 13.0.0 (commit `3bd64bb1`, 2026-12-14)
+Status: Phase 0 in progress · Repo: https://github.com/josh-Bernstein57/lantern · Based on upstream `jellyfin-web` 13.0.0 (commit `3bd64bb1`, 2026-12-14)
 
 **Lantern** is an independent fork of `jellyfin-web`. It aims to give Jellyfin's web client a modern, cohesive, cinematic UI while
 staying compatible with stock Jellyfin servers and staying close enough to upstream
@@ -176,7 +176,7 @@ The name comes from the *magic lantern*, an early image projector: warm light in
 | Favicons / touch icons in `src/index.html` | from `@jellyfin/ux-web/favicons` | Lantern icons in `src/assets/img/brand/` |
 | Logos in header/login/splash | from `@jellyfin/ux-web` | Lantern logo |
 | `src/components/apphost.js` `appName` | "Jellyfin Web" | "Lantern" (this is the client name shown in the server's Devices/Activity list) |
-| UI strings in `src/strings/*.json` that name the *app* (≈21 in `en-us.json` mention Jellyfin) | "Jellyfin" | "Lantern" where it means the app; keep "Jellyfin" where it means the server |
+| UI strings in `src/strings/*.json` (21 in `en-us.json` mention Jellyfin) | "Jellyfin" | **No change needed:** on review, every one refers to the server, not the app |
 
 Keep these renames in a small number of files and list them in `CHANGES-FORK.md`; they will conflict on almost every upstream merge, so resolving them should be routine.
 

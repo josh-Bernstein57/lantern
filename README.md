@@ -1,59 +1,38 @@
-<h1 align="center">Jellyfin Web</h1>
-<h3 align="center">Part of the <a href="https://jellyfin.org">Jellyfin Project</a></h3>
+<p align="center">
+<img alt="Lantern" src="src/assets/img/brand/icon.svg" width="120"/>
+</p>
+<h1 align="center">Lantern</h1>
+<p align="center">A modern web client for your Jellyfin server.</p>
 
 ---
 
-<p align="center">
-<img alt="Logo Banner" src="https://raw.githubusercontent.com/jellyfin/jellyfin-ux/master/branding/SVG/banner-logo-solid.svg?sanitize=true"/>
-<br/>
-<br/>
-<a href="https://github.com/jellyfin/jellyfin-web">
-<img alt="GPL 2.0 License" src="https://img.shields.io/github/license/jellyfin/jellyfin-web.svg"/>
-</a>
-<a href="https://github.com/jellyfin/jellyfin-web/releases">
-<img alt="Current Release" src="https://img.shields.io/github/release/jellyfin/jellyfin-web.svg"/>
-</a>
-<a href="https://translate.jellyfin.org/projects/jellyfin/jellyfin-web/?utm_source=widget">
-<img src="https://translate.jellyfin.org/widgets/jellyfin/-/jellyfin-web/svg-badge.svg" alt="Translation Status"/>
-</a>
-<br/>
-<a href="https://opencollective.com/jellyfin">
-<img alt="Donate" src="https://img.shields.io/opencollective/all/jellyfin.svg?label=backers"/>
-</a>
-<a href="https://features.jellyfin.org">
-<img alt="Feature Requests" src="https://img.shields.io/badge/fider-vote%20on%20features-success.svg"/>
-</a>
-<a href="https://matrix.to/#/+jellyfin:matrix.org">
-<img alt="Chat on Matrix" src="https://img.shields.io/matrix/jellyfin:matrix.org.svg?logo=matrix"/>
-</a>
-<a href="https://www.reddit.com/r/jellyfin">
-<img alt="Join our Subreddit" src="https://img.shields.io/badge/reddit-r%2Fjellyfin-%23FF5700.svg"/>
-</a>
-</p>
+Lantern is an **unofficial, independent fork** of [jellyfin-web](https://github.com/jellyfin/jellyfin-web).
+It is not affiliated with or endorsed by the Jellyfin project. It works with standard, unmodified
+Jellyfin servers and aims to give them a modern, cinematic interface for desktop, mobile and TV.
 
-Jellyfin Web is the frontend used for most of the clients available for end users, such as desktop browsers, Android, and iOS. We welcome all contributions and pull requests! If you have a larger feature in mind please open an issue so we can discuss the implementation before you start. Translations can be improved very easily from our <a href="https://translate.jellyfin.org/projects/jellyfin/jellyfin-web">Weblate</a> instance. Look through the following graphic to see if your native language could use some work!
+- Design plan and roadmap: [docs/DESIGN_PLAN.md](docs/DESIGN_PLAN.md)
+- Every upstream file Lantern changes: [CHANGES-FORK.md](CHANGES-FORK.md)
 
-<a href="https://translate.jellyfin.org/engage/jellyfin/?utm_source=widget">
-<img src="https://translate.jellyfin.org/widgets/jellyfin/-/jellyfin-web/multi-auto.svg" alt="Detailed Translation Status"/>
-</a>
+Lantern regularly merges fixes from upstream jellyfin-web. Please report Lantern issues
+[here](https://github.com/josh-Bernstein57/lantern/issues), not to the Jellyfin project.
 
-## Build Process
+## Build
 
 ### Dependencies
 
-- [Node.js](https://nodejs.org/en/download)
+- [Node.js](https://nodejs.org/en/download) (version in [`.nvmrc`](.nvmrc))
 - npm (included in Node.js)
 
-### Getting Started
+### Getting started
 
-1. Clone or download this repository.
+1. Clone this repository.
 
    ```sh
-   git clone https://github.com/jellyfin/jellyfin-web.git
-   cd jellyfin-web
+   git clone https://github.com/josh-Bernstein57/lantern.git
+   cd lantern
    ```
 
-2. Install build dependencies in the project directory.
+2. Install build dependencies.
 
    ```sh
    npm install
@@ -71,4 +50,19 @@ Jellyfin Web is the frontend used for most of the clients available for end user
    npm run build:development
    ```
 
-Review the [Contributing Guide](./CONTRIBUTING.md) for more information on our process and tech stack.
+## Syncing with upstream
+
+```sh
+git remote add upstream https://github.com/jellyfin/jellyfin-web.git
+git fetch upstream
+git switch -c sync/upstream-$(date +%F) main
+git merge upstream/master
+```
+
+Resolve conflicts (use [CHANGES-FORK.md](CHANGES-FORK.md) as the checklist), run `npm run lint && npm test && npm run build:check`,
+then merge the sync branch into `main`. Never rebase `main`.
+
+## License
+
+Lantern is licensed under the [GNU General Public License v2.0 or later](LICENSE), the same as jellyfin-web.
+Jellyfin and the Jellyfin logo are trademarks of their respective owners; Lantern uses the name only to describe compatibility.
