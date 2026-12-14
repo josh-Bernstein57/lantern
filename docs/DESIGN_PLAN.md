@@ -51,7 +51,11 @@ All tokens live in the MUI theme (`src/themes/_base/theme.ts`) and are emitted a
 
 ### 4.1 Color
 - **Surfaces as elevation steps**, not borders: `bg.base` (#0b0b0f), `bg.raised` (+4% lightness), `bg.overlay` (+8%), `bg.scrim` (black @ 60–80% for text over art).
-- **Accent**: keep Jellyfin blue-to-purple identity as the default accent; let every existing color scheme map onto the same token names so the 10 current schemes keep working.
+- **Launch with two schemes: Dark (default) and Light.** Both are designed together and contrast-checked against every surface step, rather than spreading effort across all 10 current schemes.
+  - The other 8 schemes (Apple TV, Blue Radiance, Purple Haze, WMC, 4× Catppuccin) stay in the codebase untouched (keeps rebases clean) and keep working for legacy pages while the "New interface" flag is off, but are hidden from the theme picker in the new UI.
+  - Users with a hidden scheme selected fall back automatically: Catppuccin Latte → Light, everything else → Dark. Their saved setting is not overwritten, so it returns when that scheme is re-added.
+  - All token names are scheme-agnostic so other schemes can be re-added later as pure token mappings (see Phase 7).
+- **Accent**: keep Jellyfin blue-to-purple identity as the default accent in both schemes.
 - **Dynamic accent (opt-in):** derive an accent from the current item's backdrop (via the blurhash/average color) on details and now-playing screens.
 - Text: `text.primary` / `text.secondary` / `text.disabled` with AA contrast checked against every surface step.
 
@@ -148,12 +152,13 @@ TV is a launch target alongside desktop and mobile, not a later pass. Where this
 | Phase | Scope | Exit criteria |
 |---|---|---|
 | **0 · Setup** | Fork, CI on fork, dev env against a test server, Storybook, `CHANGES-FORK.md`, TV test rig (browser `layout-tv` at 1080p + at least one real webOS/Tizen device or emulator). | `npm start` runs against a real server; CI green; app loads on the TV rig. |
-| **1 · Foundations** | Tokens, type scale, theme refresh across all color schemes, icon set, motion tokens, legacy SCSS mapped to tokens. | Every existing page picks up the new palette/type without layout changes. |
+| **1 · Foundations** | Tokens, type scale, new Dark + Light schemes, fallback for hidden schemes, icon set, motion tokens, legacy SCSS mapped to tokens. | Every existing page picks up the new palette/type without layout changes, in both Dark and Light, with AA contrast. |
 | **2 · Components** | `MediaCard`, `MediaRow`, `MediaGrid`, `Sheet`, form primitives, `AppShell`, `useFocusable` spatial-nav hook, `tv` theme variant. | Components in Storybook with desktop/mobile/TV stories, a11y checks and D-pad focus tests. |
 | **3 · Browse** | New shell, Home, Library, Search on new components — desktop, mobile **and TV**. | Feature-flagged; parity with legacy home sections and filters; full remote-only walkthrough passes on the TV rig. |
 | **4 · Details** | React item-details page (movies, series/seasons/episodes, music albums/artists, people) for all three layouts. | `details` route moved from `legacyRoutes` to `asyncRoutes`; remote-only walkthrough passes. |
 | **5 · Playback** | New video OSD, now-playing bar, full-screen music player, queue, remote/media-key controls. | Subtitles, audio tracks, trickplay, chapters, SyncPlay controls all work, including with a TV remote. |
 | **6 · Polish** | Login/server select, preferences, transitions, dynamic accent, TV performance tuning on real hardware. | Flag removed; legacy pages for these routes deleted in the fork. |
+| **7 · More schemes** | Re-add other color schemes as token mappings, starting with the most-used (Catppuccin family is a good candidate as it already shares a base). | Each re-added scheme passes the same contrast checks as Dark/Light. |
 
 ## 9. Risks
 
@@ -166,6 +171,6 @@ TV is a launch target alongside desktop and mobile, not a later pass. Where this
 ## 10. Open questions
 
 1. ~~Desktop + mobile first, or TV first-class from Phase 3?~~ **Decided:** TV is first-class from Phase 3 (see §6a).
-2. Keep the existing 10 color schemes, or ship one polished dark + light and re-add others later?
+2. ~~Keep all 10 color schemes, or ship dark + light first?~~ **Decided:** Dark + Light first; others re-added in Phase 7 (see §4.1).
 3. Intend to upstream parts of this (design tokens, components) or keep the fork independent?
 4. Name/branding for the fork (must not reuse Jellyfin trademarks for a distributed product).
