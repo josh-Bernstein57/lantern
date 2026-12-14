@@ -9,6 +9,10 @@ server {
     listen 80;
     server_name _;
 
+    # Send relative redirects ("/web/"), not absolute ones built from nginx's own port 80:
+    # the container is reached on a different port (e.g. :8097), so absolute redirects would break.
+    absolute_redirect off;
+
     # Large uploads (images, subtitles, plugin packages).
     client_max_body_size 100M;
 
