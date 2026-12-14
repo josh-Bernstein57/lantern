@@ -91,7 +91,7 @@ Open `http://192.168.1.50:8097` and sign in with the same username and password.
 | Project won't start: "bind source path does not exist" | A folder from step 2 is missing or misspelt. Check the names under `docker/jellyfin`. |
 | Library is empty | The media path in step 4 is wrong. Container Manager → Project → `lantern` → **YAML**, fix the path, then **Action → Build**. |
 | Can't open `:8096` / `:8097` | If the Synology firewall is on: **Control Panel** → **Security** → **Firewall** → allow ports 8096 and 8097 from your local network. |
-| Videos stutter or the NAS CPU is maxed | Video is being converted on the fly. On Intel models, enable hardware transcoding (see the comment in `compose.yaml`). Otherwise use apps/devices that can play the file as-is. |
+| Videos stutter or the NAS CPU is maxed | Video is being converted on the fly. On Intel models with built-in graphics, enable hardware transcoding (see the comment in `compose.yaml`). Models without a graphics chip (e.g. RS818+/RS818RP+, DS1618+, AMD and ARM models) convert on the CPU: use apps/devices that can play the file as-is, pick "Original" quality, and avoid burned-in subtitles. |
 
 ## Watching away from home
 
