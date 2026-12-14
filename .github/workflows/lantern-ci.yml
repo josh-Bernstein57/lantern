@@ -33,6 +33,7 @@ jobs:
           - build:check
           - test
           - build:es-check
+          - build:storybook
 
     steps:
       - name: Checkout

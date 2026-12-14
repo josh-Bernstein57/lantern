@@ -40,7 +40,8 @@ export default tseslint.config(
             'coverage',
             'dist',
             '.idea',
-            '.vscode'
+            '.vscode',
+            'storybook-static'
         ]
     },
 
