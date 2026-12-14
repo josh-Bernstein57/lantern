@@ -12,6 +12,8 @@ Jellyfin servers and aims to give them a modern, cinematic interface for desktop
 
 - Design plan and roadmap: [docs/DESIGN_PLAN.md](docs/DESIGN_PLAN.md)
 - Every upstream file Lantern changes: [CHANGES-FORK.md](CHANGES-FORK.md)
+- **Run Jellyfin + Lantern on a Synology NAS:** [deploy/synology/README.md](deploy/synology/README.md)
+- Testing on TV: [docs/TV_TESTING.md](docs/TV_TESTING.md)
 
 Lantern regularly merges fixes from upstream jellyfin-web. Please report Lantern issues
 [here](https://github.com/josh-Bernstein57/lantern/issues), not to the Jellyfin project.
@@ -44,10 +46,18 @@ Lantern regularly merges fixes from upstream jellyfin-web. Please report Lantern
    npm start
    ```
 
+   Open <http://localhost:8080> and add your Jellyfin server's address (e.g. `http://192.168.1.50:8096`).
+
 4. Build the client with sourcemaps available.
 
    ```sh
    npm run build:development
+   ```
+
+5. Work on components in isolation with Storybook at <http://localhost:6006>.
+
+   ```sh
+   npm run storybook
    ```
 
 ## Syncing with upstream

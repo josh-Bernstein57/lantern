@@ -1,0 +1,4 @@
+# Lantern image (deploy/docker/Dockerfile) only needs the built app and its nginx config.
+*
+!dist
+!deploy/docker

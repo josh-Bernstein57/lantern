@@ -184,7 +184,7 @@ Keep these renames in a small number of files and list them in `CHANGES-FORK.md`
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| **0 · Setup** | Fork, Lantern rename and placeholder icon (§7a), CI on fork, dev env against a test server, Storybook, `CHANGES-FORK.md`, TV test rig (browser `layout-tv` at 1080p + at least one real webOS/Tizen device or emulator). | `npm start` runs against a real server; CI green; app loads on the TV rig. |
+| **0 · Setup** ✅ *(mostly done)* | Fork ✅, Lantern rename and placeholder icon (§7a) ✅, CI on fork ✅, Storybook ✅, `CHANGES-FORK.md` ✅, TV testing guide ✅ ([TV_TESTING.md](TV_TESTING.md)), Synology server setup ✅ ([deploy/synology](../deploy/synology/README.md)). Remaining: run it on a real server; TV emulator/device. | `npm start` runs against a real server; CI green; app loads on the TV rig. |
 | **1 · Foundations** | Tokens, type scale, new Dark + Light schemes, fallback for hidden schemes, icon set, motion tokens, legacy SCSS mapped to tokens. | Every existing page picks up the new palette/type without layout changes, in both Dark and Light, with AA contrast. |
 | **2 · Components** | `MediaCard`, `MediaRow`, `MediaGrid`, `Sheet`, form primitives, `AppShell`, `useFocusable` spatial-nav hook, `tv` theme variant. | Components in Storybook with desktop/mobile/TV stories, a11y checks and D-pad focus tests. |
 | **3 · Browse** | New shell, Home, Library, Search on new components — desktop, mobile **and TV**. | Feature-flagged; parity with legacy home sections and filters; full remote-only walkthrough passes on the TV rig. |
@@ -197,6 +197,8 @@ Keep these renames in a small number of files and list them in `CHANGES-FORK.md`
 
 - **Upstream churn.** Upstream is actively migrating to React too; big edits to shared files will conflict. Mitigate with new-directory code, `CHANGES-FORK.md`, and fortnightly merge branches.
 - **Drift.** As an independent fork, the further it diverges the more expensive syncing gets. Watch upstream release notes each sync for server API changes, since server compatibility is the one thing the fork cannot drop.
+- **TV currently means the legacy app.** Upstream's TV layout is in `LegacyLayoutModes`, so `layout-tv` never reaches the React/MUI shell. Phase 2/3 must make the modern `AppShell` run in TV mode (see [TV_TESTING.md](TV_TESTING.md)).
+- **Server version.** `main` tracks upstream `master` (API 13, unreleased server). The stable server is 12.x; it connects (minimum is 10.10) but some new features may fail until server 13 ships. The Synology setup runs stable 12.x with the official UI on :8096 as a fallback.
 - **TV / remote navigation.** Easy to break with new components. Every component ships with a focus test in `layout-tv`, and every phase ends with a remote-only walkthrough.
 - **TV hardware performance.** Older webOS/Tizen sets have weak CPUs/GPUs and older browser engines; check the build's browser targets cover them and profile on a real device each phase.
 - **Feature parity on details/player.** These pages hide many edge cases (live TV, recordings, multi-version media, external players). Keep the legacy page reachable behind the flag until parity is proven.
