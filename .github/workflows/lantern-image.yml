@@ -70,7 +70,7 @@ jobs:
             sleep 3
           done
           cat /tmp/info.json
-          grep -q '"Version"' /tmp/info.json
+          grep -qi '"version"' /tmp/info.json
 
           echo "Checking Lantern is served at /web/ ..."
           curl -fsS http://localhost:8097/web/ | grep -q '<title>Lantern</title>'
