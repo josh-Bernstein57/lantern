@@ -1,0 +1,144 @@
+# Modern UI — Design Plan
+
+Status: draft · Branch: `design/modern-ui-plan` · Based on upstream `jellyfin-web` 13.0.0 (commit `3bd64bb1`, 2026-12-14)
+
+This fork aims to give Jellyfin's web client a modern, cohesive, cinematic UI while
+staying compatible with stock Jellyfin servers and staying close enough to upstream
+to keep pulling in fixes.
+
+---
+
+## 1. Where the UI is today
+
+Findings from reading the codebase, so the plan targets real seams instead of a rewrite:
+
+| Area | Current state | Implication |
+|---|---|---|
+| **App shells** | `src/apps/` has `modern` (React + MUI), `legacy` (jQuery-era controllers + HTML templates), `dashboard`, `wizard`. | The "modern" shell exists but most content pages still render legacy HTML inside it. |
+| **Routing** | `apps/modern/routes/asyncRoutes` (React pages: home, libraries, search, preferences…) and `legacyRoutes` (item **details**, **list**, **queue**, lyrics, login, server select, several preference pages). | The pages users see most — item details, login, play queue — are still legacy. |
+| **Biggest legacy files** | `legacy/controllers/itemDetails/index.js` (~2.2k lines), `playback/video/index.js` (OSD, ~2.1k), `list.js` (~1.3k), `components/cardbuilder/cardBuilder.js` (~1.3k), `scripts/libraryMenu.js` (~870). | These are the five files that define the "feel" of the app. Replacing them is most of the visual win. |
+| **Custom elements** | `src/elements/emby-*` (button, tabs, scroller, slider, select, input, toggle…) styled with SCSS. | Two component systems co-exist: `emby-*` and MUI. Visual inconsistency comes from here. |
+| **Theming** | MUI 6 theme with CSS variables (`cssVarPrefix: 'jf'`, `[data-theme]` selector) in `src/themes/_base/theme.ts`; 10 color schemes; legacy SCSS themes in `src/themes/*/theme.scss`. | Good foundation: tokens can be defined once in the MUI theme and exposed as `--jf-*` vars to legacy SCSS. |
+| **Styles** | 116 SCSS files; global sheets in `src/styles/` (`site.scss`, `librarybrowser.scss`, `videoosd.scss`…). | Lots of global CSS; new components should be scoped (Emotion/`sx`) and legacy sheets retired page by page. |
+| **Layout modes** | `components/layoutManager.js` switches desktop / mobile / TV (`layout-tv`) with spatial focus (`focusManager.js`). | TV/remote navigation must keep working; every new component needs a focus story. |
+| **Data** | `@jellyfin/sdk` + TanStack Query already used by modern routes; legacy uses `jellyfin-apiclient`. | New screens use SDK + React Query hooks only. |
+
+## 2. Goals and non-goals
+
+**Goals**
+1. A single, coherent design system: one set of tokens, one component library (MUI themed), no visible seams between "old" and "new" pages.
+2. Content-first, cinematic browsing: big artwork, backdrops, hero areas, less chrome.
+3. Fast and fluid: skeletons instead of spinners, image blurhash placeholders (already a dependency), 60fps transitions, virtualised long lists.
+4. First-class on every form factor: phone (bottom nav, thumb reach), desktop (persistent side rail), TV (10-ft UI, D-pad focus).
+5. Accessible by default: WCAG 2.2 AA contrast, visible focus, keyboard and screen-reader support, reduced-motion support.
+
+**Non-goals (for now)**
+- No server changes; the fork must work against an unmodified Jellyfin server.
+- No dashboard/admin redesign in the first pass (it is already mostly React/MUI and rarely used).
+- No new playback engine; the player internals (`components/playback`, hls.js, etc.) stay, only the OSD UI changes.
+
+## 3. Design principles
+
+1. **Artwork is the interface.** Chrome recedes; posters, backdrops and logos carry the hierarchy.
+2. **One action, one place.** Primary action (Play/Resume) is always the most prominent element on a screen.
+3. **Calm motion.** Short, purposeful transitions (150–250 ms, standard easing); nothing animates without a reason; honour `prefers-reduced-motion`.
+4. **Progressive density.** Comfortable by default, with a user "density" setting (comfortable / compact) instead of per-page hacks.
+5. **Same component, every layout.** Components adapt to desktop / mobile / TV via props and container queries, not separate implementations.
+
+## 4. Design system
+
+All tokens live in the MUI theme (`src/themes/_base/theme.ts`) and are emitted as `--jf-*` CSS variables so legacy SCSS can consume them during the transition.
+
+### 4.1 Color
+- **Surfaces as elevation steps**, not borders: `bg.base` (#0b0b0f), `bg.raised` (+4% lightness), `bg.overlay` (+8%), `bg.scrim` (black @ 60–80% for text over art).
+- **Accent**: keep Jellyfin blue-to-purple identity as the default accent; let every existing color scheme map onto the same token names so the 10 current schemes keep working.
+- **Dynamic accent (opt-in):** derive an accent from the current item's backdrop (via the blurhash/average color) on details and now-playing screens.
+- Text: `text.primary` / `text.secondary` / `text.disabled` with AA contrast checked against every surface step.
+
+### 4.2 Typography
+- Keep Noto Sans (CJK coverage is already bundled) but add a clearer type scale: Display (hero titles) · H1–H4 · Body L/M/S · Label · Caption, defined in `rem` with fluid sizing (`clamp()`) for TV.
+- Tabular numerals for runtimes, timestamps, progress.
+
+### 4.3 Spacing, shape, elevation
+- 4-px spacing grid (MUI `spacing` = 4).
+- Radius scale: `sm 6 / md 10 / lg 16 / pill`. Posters use `md`.
+- Elevation through surface color + soft shadow; no hard 1-px dividers except in dense lists.
+
+### 4.4 Motion
+- Tokens: `duration.fast 120ms`, `duration.base 200ms`, `duration.slow 320ms`; `easing.standard`, `easing.emphasized`.
+- Shared-element style transition from card → details hero (View Transitions API where supported, cross-fade fallback).
+
+### 4.5 Iconography
+- Standardise on one icon set (`@mui/icons-material`, Rounded variant) and retire `material-design-icons-iconfont` usage as pages migrate.
+
+## 5. Core components
+
+Build these in `src/components/ui/` (new), each with desktop / mobile / TV focus behaviour and a test:
+
+| Component | Replaces | Notes |
+|---|---|---|
+| `MediaCard` (poster, landscape, square, circle/person) | `cardbuilder/cardBuilder.js` | Blurhash placeholder, progress bar, watched badge, hover/focus scale, overflow menu, multi-select. |
+| `MediaRow` (horizontal shelf) | `emby-scroller` + `homesections` | Snap scrolling, arrow buttons on desktop, D-pad on TV, virtualised. |
+| `HeroBanner` | home "featured"/backdrop | Rotating spotlight with logo art, Play / More info. |
+| `MediaGrid` | `list.js`, library tab grids | Virtualised grid, sticky filter/sort bar, A–Z jump rail. |
+| `FilterBar` / `SortMenu` | `filterdialog`, `filtermenu`, `alphaPicker` | Chips + bottom sheet on mobile. |
+| `ActionBar` | detail-page button rows | Primary Play/Resume + secondary icon actions. |
+| `NowPlayingBar` | `nowPlayingBar/nowPlayingBar.js` | Mini-player that expands into full-screen now playing. |
+| `PlayerOSD` | `playback/video/index.js` UI | Auto-hiding overlay, scrubber with trickplay thumbnails, chapter markers, track/quality sheets. |
+| `AppShell` (side rail / bottom nav / TV rail) | `scripts/libraryMenu.js`, `AppToolbar`, `drawers` | One navigation model across layouts. |
+| `Sheet` / `Dialog` | `actionSheet`, `dialogHelper` | Bottom sheet on mobile, centered dialog on desktop. |
+| Form primitives | `emby-input/select/toggle/checkbox/slider` | Thin wrappers over themed MUI inputs. |
+
+## 6. Screen-by-screen redesign
+
+**Navigation shell.** Desktop: slim collapsible side rail (Home, Search, libraries, Favorites, Settings) + transparent top bar that turns solid on scroll. Mobile: bottom navigation (Home, Search, Libraries, Me) with the mini-player docked above it. TV: left rail that expands on focus.
+
+**Home.** Hero spotlight (resumable or recently added item) → "Continue watching" → "Next up" → per-library "Recently added" shelves. Users can reorder/hide shelves (maps onto existing home-section display preferences, so it stays server-compatible).
+
+**Library.** Sticky header with library name, view toggle (grid/list), sort, filter chips; virtualised `MediaGrid`; A–Z rail; tabs (Movies / Collections / Genres…) become a segmented control.
+
+**Item details** (highest-impact page). Full-bleed backdrop with gradient scrim, logo or title, metadata line (year · rating · runtime · resolution/HDR/audio badges), `ActionBar`, overview with "more". Below: seasons/episodes (episode list with thumbnails and progress), cast row, "More like this", extras, media info in a collapsible panel.
+
+**Search.** Instant results as you type, grouped by type, with recent searches and genre shortcuts when empty.
+
+**Player.** Minimal OSD: title top-left, controls bottom, large scrubber with trickplay previews and chapter ticks, skip-intro/credits button (when segments exist), side sheet for audio/subtitles/quality/speed. Music: full-screen now playing with blurred artwork background and lyrics panel.
+
+**Login / server select.** Centered card over a blurred backdrop, user avatars as large tappable tiles, Quick Connect visible as a first-class option.
+
+**Preferences.** Single settings page with left-hand section list (desktop) / drill-down (mobile); live preview for theme and density.
+
+## 7. Technical approach
+
+1. **Strangler pattern, page by page.** Keep `legacyRoutes` working; move a route from `legacyRoutes/*.ts` to `asyncRoutes/*.ts` only when its React replacement reaches parity. Never big-bang.
+2. **Tokens first.** Phase 1 lands tokens in the MUI theme and maps legacy SCSS variables onto `--jf-*` so old pages immediately look closer to new ones.
+3. **Data layer.** New screens use `@jellyfin/sdk` + TanStack Query hooks (pattern already in `apps/modern/features/libraries/hooks`). No new `jellyfin-apiclient` usage.
+4. **Feature flag.** A user setting "New interface (beta)" that switches between the fork's new pages and the legacy pages, so regressions are always escapable.
+5. **Keep the fork rebase-friendly.** Put new code in new directories (`src/components/ui/`, `src/apps/modern/routes/...`), touch upstream files minimally, and keep a `CHANGES-FORK.md` of every upstream file we modify.
+6. **Quality gates.** Existing lint/stylelint/vitest stay green; add Storybook (or Ladle) for the component library, visual-regression snapshots, and axe accessibility checks in CI.
+7. **Performance budget.** LCP < 2.0 s on home over LAN, no layout shift on cards (fixed aspect ratios), lists virtualised above ~100 items.
+
+## 8. Roadmap
+
+| Phase | Scope | Exit criteria |
+|---|---|---|
+| **0 · Setup** | Fork, CI on fork, dev env against a test server, Storybook, `CHANGES-FORK.md`. | `npm start` runs against a real server; CI green. |
+| **1 · Foundations** | Tokens, type scale, theme refresh across all color schemes, icon set, motion tokens, legacy SCSS mapped to tokens. | Every existing page picks up the new palette/type without layout changes. |
+| **2 · Components** | `MediaCard`, `MediaRow`, `MediaGrid`, `Sheet`, form primitives, `AppShell`. | Components in Storybook with desktop/mobile/TV + a11y checks. |
+| **3 · Browse** | New shell, Home, Library, Search on new components. | Feature-flagged; parity with legacy home sections and filters. |
+| **4 · Details** | React item-details page (movies, series/seasons/episodes, music albums/artists, people). | `details` route moved from `legacyRoutes` to `asyncRoutes`. |
+| **5 · Playback** | New video OSD, now-playing bar, full-screen music player, queue. | Subtitles, audio tracks, trickplay, chapters, SyncPlay controls all work. |
+| **6 · Polish** | Login/server select, preferences, transitions, dynamic accent, TV pass. | Flag removed; legacy pages for these routes deleted in the fork. |
+
+## 9. Risks
+
+- **Upstream churn.** Upstream is actively migrating to React too; big edits to shared files will conflict. Mitigate with new-directory code and regular (weekly) rebases.
+- **TV / remote navigation.** Easy to break with new components. Every component ships with a focus test in `layout-tv`.
+- **Feature parity on details/player.** These pages hide many edge cases (live TV, recordings, multi-version media, external players). Keep the legacy page reachable behind the flag until parity is proven.
+- **Plugins & custom CSS.** Users' custom CSS and some plugins target legacy class names. Document breaking changes; keep key class names where cheap.
+
+## 10. Open questions
+
+1. Desktop + mobile first, or should TV be a first-class target from Phase 3?
+2. Keep the existing 10 color schemes, or ship one polished dark + light and re-add others later?
+3. Intend to upstream parts of this (design tokens, components) or keep the fork independent?
+4. Name/branding for the fork (must not reuse Jellyfin trademarks for a distributed product).
