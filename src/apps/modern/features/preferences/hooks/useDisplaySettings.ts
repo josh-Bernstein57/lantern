@@ -14,6 +14,7 @@ import type { DisplaySettingsValues } from '../types/displaySettingsValues';
 import { useThemes } from 'hooks/useThemes';
 import { Theme } from 'types/webConfig';
 import { FALLBACK_THEME_ID } from 'hooks/useUserTheme';
+import { resolveLanternScheme } from 'themes/lantern/schemes';
 
 interface UseDisplaySettingsParams {
     userId?: string | null;
@@ -83,7 +84,7 @@ async function loadDisplaySettings({
 
     const displaySettings = {
         customCss: settings.customCss() || '',
-        dashboardTheme: settings.dashboardTheme() || defaultTheme?.id || FALLBACK_THEME_ID,
+        dashboardTheme: resolveLanternScheme(settings.dashboardTheme() || defaultTheme?.id || FALLBACK_THEME_ID),
         dateTimeLocale: settings.dateTimeLocale() || 'auto',
         disableCustomCss: Boolean(settings.disableCustomCss()),
         displayMissingEpisodes: user?.Configuration?.DisplayMissingEpisodes ?? false,
@@ -103,7 +104,7 @@ async function loadDisplaySettings({
         screensaverTime: settings.screensaverTime(),
         backdropScreensaverInterval: settings.backdropScreensaverInterval(),
         slideshowInterval: settings.slideshowInterval(),
-        theme: settings.theme() || defaultTheme?.id || FALLBACK_THEME_ID
+        theme: resolveLanternScheme(settings.theme() || defaultTheme?.id || FALLBACK_THEME_ID)
     };
 
     return {

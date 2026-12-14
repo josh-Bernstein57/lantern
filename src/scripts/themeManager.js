@@ -1,12 +1,14 @@
 import Events from 'utils/events';
 import { EventType } from 'constants/eventType';
 
+import { filterLanternThemes } from '../themes/lantern/schemes';
+
 import { getDefaultTheme, getThemes as getConfiguredThemes } from './settings/webSettings';
 
 let currentThemeId;
 
 function getThemes() {
-    return getConfiguredThemes();
+    return getConfiguredThemes().then(filterLanternThemes);
 }
 
 function getThemeStylesheetInfo(id) {

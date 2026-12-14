@@ -15,9 +15,12 @@ declare module '@mui/material/styles' {
 
     interface Palette {
         starIcon: Palette['primary'];
+        /** Lantern brand glow (logo, TV focus glow, loading). */
+        brand: Palette['primary'];
     }
 
     interface PaletteOptions {
         starIcon?: PaletteOptions['primary'];
+        brand?: PaletteOptions['primary'];
     }
 }

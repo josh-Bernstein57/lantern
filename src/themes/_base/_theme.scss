@@ -49,6 +49,9 @@ $secondary-contrastText: $primary-contrastText !default;
 // Kept separate from $background-paper so themes can use a translucent overlay here
 // while $background-paper stays solid for MUI components (menus, dropdowns).
 $surface-overlay: $background-paper !default;
+// Scrollbar colors (Lantern: themable instead of hardcoded)
+$scrollbar-thumb: #3b3b3b !default;
+$scrollbar-track: #202020 !default;
 // Optional CSS gradient applied over $appBar-defaultBg on the header and detail ribbon.
 // Set to a CSS gradient value to enable; leave as none to use only the solid colour.
 $appBar-gradient: none !default;
@@ -63,7 +66,7 @@ $appBar-gradient: none !default;
 
 * {
     scrollbar-width: thin;
-    scrollbar-color: #3b3b3b #202020;
+    scrollbar-color: $scrollbar-thumb $scrollbar-track;
 }
 
 .skinHeader,
@@ -581,7 +584,7 @@ a[data-role="button"],
 }
 
 ::-webkit-scrollbar-track-piece {
-    background-color: #3b3b3b;
+    background-color: $scrollbar-thumb;
 }
 
 .layout-desktop ::-webkit-scrollbar,

@@ -1,6 +1,8 @@
 import type { ColorSystemOptions, ThemeOptions } from '@mui/material/styles';
 import type {} from '@mui/material/themeCssVarsAugmentation';
 
+import { DARK, FOCUS_RING_WIDTH, MOTION, RADIUS, TYPE } from '../lantern/tokens';
+
 const LIST_ICON_WIDTH = 36;
 
 /** The default "Dark" color scheme. */
@@ -23,6 +25,9 @@ export const DEFAULT_COLOR_SCHEME: ColorSystemOptions = {
         starIcon: {
             main: '#f2b01e' // Yellow color
         },
+        brand: {
+            main: DARK.brand
+        },
         error: {
             main: '#c62828' // Red color
         },
@@ -34,22 +39,68 @@ export const DEFAULT_COLOR_SCHEME: ColorSystemOptions = {
 
 /** The default customizations to the default MUI theme. */
 export const DEFAULT_THEME_OPTIONS: ThemeOptions = {
+    // Lantern type scale, shape and motion (see themes/lantern/tokens.ts)
     typography: {
-        fontFamily: '"Noto Sans", sans-serif',
+        fontFamily: TYPE.fontFamily,
         button: {
-            textTransform: 'none'
+            textTransform: 'none',
+            fontWeight: 600
         },
-        h1: {
-            fontSize: '1.8rem'
+        h1: TYPE.h1,
+        h2: TYPE.h2,
+        h3: TYPE.h3,
+        h4: TYPE.h4,
+        body1: TYPE.body1,
+        body2: TYPE.body2,
+        caption: TYPE.caption
+    },
+    shape: {
+        borderRadius: RADIUS.md
+    },
+    transitions: {
+        easing: {
+            easeInOut: MOTION.easingStandard,
+            easeOut: MOTION.easingEmphasized
         },
-        h2: {
-            fontSize: '1.5rem'
-        },
-        h3: {
-            fontSize: '1.17rem'
+        duration: {
+            shortest: MOTION.durationFast,
+            shorter: MOTION.durationBase,
+            short: MOTION.durationBase
         }
     },
     components: {
+        MuiButtonBase: {
+            styleOverrides: {
+                root: ({ theme }) => ({
+                    '&.Mui-focusVisible': {
+                        outline: `${FOCUS_RING_WIDTH}px solid ${theme.vars.palette.secondary.main}`,
+                        outlineOffset: FOCUS_RING_WIDTH
+                    }
+                })
+            }
+        },
+        MuiPaper: {
+            styleOverrides: {
+                // Lantern uses surface colors for elevation, not MUI's white overlay gradients
+                root: {
+                    backgroundImage: 'none'
+                }
+            }
+        },
+        MuiDialog: {
+            styleOverrides: {
+                paper: {
+                    borderRadius: RADIUS.lg
+                }
+            }
+        },
+        MuiTooltip: {
+            styleOverrides: {
+                tooltip: {
+                    borderRadius: RADIUS.sm
+                }
+            }
+        },
         MuiAlert: {
             styleOverrides: {
                 message: {

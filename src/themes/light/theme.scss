@@ -1,26 +1,37 @@
 @use '../_base/palette' as palette;
+@use '../lantern/tokens' as t;
 
-/* Import the base theme with overrides */
+/* Import the base theme with Lantern Light tokens */
 @use '../_base/theme' with (
     // Theme options
     $dark: false,
 
     // Color palette
-    $background-default: #f2f2f2,
-    $background-paper: #e8e8e8,
-    $text-primary: #000,
-    $text-secondary: rgba(0, 0, 0, 0.87),
-    $action-focus: #bbb,
-    $action-hover: #ddd,
-    $divider: rgba(0, 0, 0, 0.14),
+    $background-default: t.$light-bgBase,
+    $background-paper: t.$light-bgRaised,
+    $primary-main: t.$light-primary,
+    $primary-contrastText: t.$light-primaryContrastText,
+    $secondary-main: t.$light-secondary,
+    $error-main: t.$light-error,
+    $text-primary: t.$light-textPrimary,
+    $text-secondary: rgba(t.$light-textPrimary, t.$textSecondaryOpacity),
+    $action-focus: rgba(t.$light-textPrimary, 0.12),
+    $action-hover: rgba(t.$light-textPrimary, 0.06),
+    $divider: t.$light-divider,
 
     // Components
-    $appBar-defaultBg: #e8e8e8,
-    $appBar-transparentBg: rgba(232, 232, 232, 0.86),
-    $alert-infoFilledBg: #fff3a5,
-    $alert-infoFilledColor: #000,
-    $button-inheritContainedBg: #d8d8d8,
-    $button-inheritContainedHoverBg: #ccc
+    $appBar-defaultBg: t.$light-bgRaised,
+    $appBar-transparentBg: rgba(t.$light-bgRaised, 0.86),
+    $filledInput-bg: rgba(t.$light-textPrimary, 0.06),
+    $alert-infoFilledBg: t.$light-primary,
+    $alert-infoFilledColor: t.$light-primaryContrastText,
+    $button-inheritContainedBg: t.$light-bgOverlay,
+    $button-inheritContainedHoverBg: rgba(t.$light-textPrimary, 0.12),
+    $snackbarContent-bg: t.$light-textPrimary,
+    $snackbarContent-color: t.$light-bgRaised,
+    $card-borderRadius: t.$radius-md,
+    $scrollbar-thumb: #c4c4cc,
+    $scrollbar-track: t.$light-bgBase
 );
 
 // Override the alpha picker selected colors
@@ -52,9 +63,8 @@
 
 /* Detail ribbon on item details pages */
 .detailRibbon {
-    background-color: #303030;
-    color: #ccc;
-    color: rgba(255, 255, 255, 0.87);
+    background-color: rgba(var(--jf-palette-background-paperChannel, 255 255 255) / 0.86);
+    color: var(--jf-palette-text-primary, t.$light-textPrimary);
 
     .layout-tv & {
         background: none;

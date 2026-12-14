@@ -1,0 +1,31 @@
+// Lantern design tokens for SCSS.
+// Mirrors src/themes/lantern/tokens.ts; tokens.test.ts fails if the two drift apart.
+// At runtime the MUI theme's --jf-* variables take precedence; these are the fallbacks.
+
+// Dark
+$dark-bgBase: #0e0e12;
+$dark-bgRaised: #17171d;
+$dark-bgOverlay: #202028;
+$dark-textPrimary: #f4f4f6;
+$dark-divider: rgba(244, 244, 246, 0.12);
+$dark-primary: #5fb0ff;
+$dark-primaryContrastText: #0e0e12;
+$dark-secondary: #b98af2;
+$dark-error: #ff6b6b;
+
+// Light
+$light-bgBase: #f6f6f9;
+$light-bgRaised: #fff;
+$light-bgOverlay: #ececf1;
+$light-textPrimary: #16161c;
+$light-divider: rgba(22, 22, 28, 0.12);
+$light-primary: #1a63c2;
+$light-primaryContrastText: #fff;
+$light-secondary: #7a3fc4;
+$light-error: #c62828;
+
+// Shared
+$textSecondaryOpacity: 0.72;
+$radius-sm: 6px;
+$radius-md: 10px;
+$radius-lg: 16px;

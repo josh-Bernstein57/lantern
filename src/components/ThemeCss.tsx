@@ -3,6 +3,7 @@ import React, { type FC, useEffect, useState } from 'react';
 import { useUserTheme } from 'hooks/useUserTheme';
 import { getDefaultTheme } from 'scripts/settings/webSettings';
 import themeManager from 'scripts/themeManager';
+import { resolveLanternScheme } from 'themes/lantern/schemes';
 
 interface ThemeCssProps {
     dashboard?: boolean
@@ -19,8 +20,10 @@ const ThemeCss: FC<ThemeCssProps> = ({
     const [ themeUrl, setThemeUrl ] = useState(DEFAULT_THEME_URL);
 
     useEffect(() => {
-        const id = dashboard ? dashboardTheme : theme;
-        if (id) {
+        const savedId = dashboard ? dashboardTheme : theme;
+        if (savedId) {
+            // Hidden (non-Lantern) schemes display as the closest Lantern scheme; the saved value is unchanged
+            const id = resolveLanternScheme(savedId);
             setThemeUrl(getThemeUrl(id));
             void themeManager.setTheme(id);
         }

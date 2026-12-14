@@ -18,6 +18,7 @@ import skinManager from '../../scripts/themeManager';
 import Events from '../../utils/events.ts';
 import toast from '../toast/toast';
 
+import { resolveLanternScheme } from '../../themes/lantern/schemes';
 import template from './displaySettings.template.html';
 
 import '../../elements/emby-select/emby-select';
@@ -35,7 +36,7 @@ function fillThemes(select, selectedTheme) {
         const defaultTheme = themes.find(theme => theme.default);
 
         // set the current theme
-        select.value = selectedTheme || defaultTheme.id;
+        select.value = resolveLanternScheme(selectedTheme || defaultTheme?.id);
     });
 }
 

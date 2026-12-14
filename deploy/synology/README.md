@@ -90,7 +90,6 @@ Open `http://192.168.1.50:8097` and sign in with the same username and password.
 |---|---|
 | Project won't start: "bind source path does not exist" | A folder from step 2 is missing or misspelt. Check the names under `docker/jellyfin`. |
 | Library is empty | The media path in step 4 is wrong. Container Manager → Project → `lantern` → **YAML**, fix the path, then **Action → Build**. |
-| `lantern` fails to download: "denied" or "unauthorized" | The Lantern image isn't public yet. See "For the maintainer" below. |
 | Can't open `:8096` / `:8097` | If the Synology firewall is on: **Control Panel** → **Security** → **Firewall** → allow ports 8096 and 8097 from your local network. |
 | Videos stutter or the NAS CPU is maxed | Video is being converted on the fly. On Intel models, enable hardware transcoding (see the comment in `compose.yaml`). Otherwise use apps/devices that can play the file as-is. |
 
@@ -101,7 +100,6 @@ a private network tool like Tailscale (available in Package Center) is the simpl
 
 ## For the maintainer
 
-The Lantern image is built and published by `.github/workflows/lantern-image.yml` to
-`ghcr.io/josh-bernstein57/lantern`. After its first run, open the package on GitHub
-(**Your profile → Packages → lantern → Package settings**) and set **visibility to Public**, so the NAS can
-download it without logging in.
+The Lantern image is built, smoke-tested and published by `.github/workflows/lantern-image.yml` to
+`ghcr.io/josh-bernstein57/lantern` (amd64 + arm64) on every push to `main`. The package is public (it inherits the
+repository's visibility), so the NAS downloads it without logging in.

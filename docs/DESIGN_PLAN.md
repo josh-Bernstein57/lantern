@@ -64,7 +64,7 @@ All tokens live in the MUI theme (`src/themes/_base/theme.ts`) and are emitted a
 - Tabular numerals for runtimes, timestamps, progress.
 
 ### 4.3 Spacing, shape, elevation
-- 4-px spacing grid (MUI `spacing` = 4).
+- 4-px spacing grid. **Decided in Phase 1:** MUI's `spacing` unit stays 8px so existing `sx` layouts don't move; use half-steps (`1.5` = 12px) for 4px increments.
 - Radius scale: `sm 6 / md 10 / lg 16 / pill`. Posters use `md`.
 - Elevation through surface color + soft shadow; no hard 1-px dividers except in dense lists.
 
@@ -185,7 +185,7 @@ Keep these renames in a small number of files and list them in `CHANGES-FORK.md`
 | Phase | Scope | Exit criteria |
 |---|---|---|
 | **0 · Setup** ✅ *(mostly done)* | Fork ✅, Lantern rename and placeholder icon (§7a) ✅, CI on fork ✅, Storybook ✅, `CHANGES-FORK.md` ✅, TV testing guide ✅ ([TV_TESTING.md](TV_TESTING.md)), Synology server setup ✅ ([deploy/synology](../deploy/synology/README.md)). Remaining: run it on a real server; TV emulator/device. | `npm start` runs against a real server; CI green; app loads on the TV rig. |
-| **1 · Foundations** | Tokens, type scale, new Dark + Light schemes, fallback for hidden schemes, icon set, motion tokens, legacy SCSS mapped to tokens. | Every existing page picks up the new palette/type without layout changes, in both Dark and Light, with AA contrast. |
+| **1 · Foundations** ✅ *(branch `phase-1/foundations`)* | Tokens (`src/themes/lantern/tokens.ts`), type scale, new Dark + Light schemes, fallback for hidden schemes, icon set, motion tokens, legacy SCSS mapped to tokens. | Every existing page picks up the new palette/type without layout changes, in both Dark and Light, with AA contrast. |
 | **2 · Components** | `MediaCard`, `MediaRow`, `MediaGrid`, `Sheet`, form primitives, `AppShell`, `useFocusable` spatial-nav hook, `tv` theme variant. | Components in Storybook with desktop/mobile/TV stories, a11y checks and D-pad focus tests. |
 | **3 · Browse** | New shell, Home, Library, Search on new components — desktop, mobile **and TV**. | Feature-flagged; parity with legacy home sections and filters; full remote-only walkthrough passes on the TV rig. |
 | **4 · Details** | React item-details page (movies, series/seasons/episodes, music albums/artists, people) for all three layouts. | `details` route moved from `legacyRoutes` to `asyncRoutes`; remote-only walkthrough passes. |
@@ -201,6 +201,7 @@ Keep these renames in a small number of files and list them in `CHANGES-FORK.md`
 - **Server version.** `main` tracks upstream `master` (API 13, unreleased server). The stable server is 12.x; it connects (minimum is 10.10) but some new features may fail until server 13 ships. The Synology setup runs stable 12.x with the official UI on :8096 as a fallback.
 - **TV / remote navigation.** Easy to break with new components. Every component ships with a focus test in `layout-tv`, and every phase ends with a remote-only walkthrough.
 - **TV hardware performance.** Older webOS/Tizen sets have weak CPUs/GPUs and older browser engines; check the build's browser targets cover them and profile on a real device each phase.
+- **Known upstream bugs seen during Phase 1 testing (not Lantern changes):** the TanStack Query devtools panel crashes against the web-components polyfill when opened in dev mode; `emby-scrollbuttons` throws `scrollHandler is not a function` if a row is removed before its first animation frame (fast navigation).
 - **Feature parity on details/player.** These pages hide many edge cases (live TV, recordings, multi-version media, external players). Keep the legacy page reachable behind the flag until parity is proven.
 - **Plugins & custom CSS.** Users' custom CSS and some plugins target legacy class names. Document breaking changes; keep key class names where cheap.
 
