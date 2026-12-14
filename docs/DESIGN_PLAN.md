@@ -1,8 +1,8 @@
-# Modern UI — Design Plan
+# Lantern — Design Plan
 
 Status: draft · Branch: `design/modern-ui-plan` · Based on upstream `jellyfin-web` 13.0.0 (commit `3bd64bb1`, 2026-12-14)
 
-This fork aims to give Jellyfin's web client a modern, cohesive, cinematic UI while
+**Lantern** is an independent fork of `jellyfin-web`. It aims to give Jellyfin's web client a modern, cohesive, cinematic UI while
 staying compatible with stock Jellyfin servers and staying close enough to upstream
 to keep pulling in fixes.
 
@@ -153,11 +153,38 @@ TV is a launch target alongside desktop and mobile, not a later pass. Where this
 7. **Quality gates.** Existing lint/stylelint/vitest stay green; add Storybook (or Ladle) for the component library, visual-regression snapshots, and axe accessibility checks in CI.
 8. **Performance budget.** LCP < 2.0 s on home over LAN, no layout shift on cards (fixed aspect ratios), lists virtualised above ~100 items.
 
+## 7a. Branding — Lantern
+
+The name comes from the *magic lantern*, an early image projector: warm light in a dark room, which matches the dark-first, cinematic, living-room direction.
+
+**Identity**
+- Name: **Lantern**. Tagline direction: "A modern client for your Jellyfin server."
+- Icon: a simple lantern/light-beam glyph that reads at 16 px (favicon) and 512 px (TV launcher), with a monochrome variant for the TV rail and notifications.
+- Brand accent: a warm amber glow used sparingly (logo, focus glow on TV, loading states) alongside the default blue-purple UI accent — final palette decided in Phase 1.
+
+**Relationship to Jellyfin (trademarks)**
+- Lantern must not use the Jellyfin name or logo as its own branding, or imply it is official.
+- Describing compatibility is fine and helpful: "works with Jellyfin servers", "a fork of jellyfin-web". Strings like "Jellyfin server" in login/server-select stay, because that is what the user is connecting to.
+- README states it is an unofficial, independent fork, links to upstream, and keeps the GPL notice.
+
+**What to rename** (Phase 0)
+| Where | Today | Change to |
+|---|---|---|
+| `package.json` `name` / `description` | `jellyfin-web`, "Web interface for Jellyfin" | `lantern-web`, "Lantern — a modern client for Jellyfin servers" |
+| `src/manifest.json` `name` / `short_name` / `description` | "Jellyfin", "The Free Software Media System" | "Lantern" / "Lantern" / tagline |
+| `src/index.html` `<title>`, `application-name` | "Jellyfin" | "Lantern" |
+| Favicons / touch icons in `src/index.html` | from `@jellyfin/ux-web/favicons` | Lantern icons in `src/assets/img/brand/` |
+| Logos in header/login/splash | from `@jellyfin/ux-web` | Lantern logo |
+| `src/components/apphost.js` `appName` | "Jellyfin Web" | "Lantern" (this is the client name shown in the server's Devices/Activity list) |
+| UI strings in `src/strings/*.json` that name the *app* (≈21 in `en-us.json` mention Jellyfin) | "Jellyfin" | "Lantern" where it means the app; keep "Jellyfin" where it means the server |
+
+Keep these renames in a small number of files and list them in `CHANGES-FORK.md`; they will conflict on almost every upstream merge, so resolving them should be routine.
+
 ## 8. Roadmap
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| **0 · Setup** | Fork, CI on fork, dev env against a test server, Storybook, `CHANGES-FORK.md`, TV test rig (browser `layout-tv` at 1080p + at least one real webOS/Tizen device or emulator). | `npm start` runs against a real server; CI green; app loads on the TV rig. |
+| **0 · Setup** | Fork, Lantern rename and placeholder icon (§7a), CI on fork, dev env against a test server, Storybook, `CHANGES-FORK.md`, TV test rig (browser `layout-tv` at 1080p + at least one real webOS/Tizen device or emulator). | `npm start` runs against a real server; CI green; app loads on the TV rig. |
 | **1 · Foundations** | Tokens, type scale, new Dark + Light schemes, fallback for hidden schemes, icon set, motion tokens, legacy SCSS mapped to tokens. | Every existing page picks up the new palette/type without layout changes, in both Dark and Light, with AA contrast. |
 | **2 · Components** | `MediaCard`, `MediaRow`, `MediaGrid`, `Sheet`, form primitives, `AppShell`, `useFocusable` spatial-nav hook, `tv` theme variant. | Components in Storybook with desktop/mobile/TV stories, a11y checks and D-pad focus tests. |
 | **3 · Browse** | New shell, Home, Library, Search on new components — desktop, mobile **and TV**. | Feature-flagged; parity with legacy home sections and filters; full remote-only walkthrough passes on the TV rig. |
@@ -180,4 +207,4 @@ TV is a launch target alongside desktop and mobile, not a later pass. Where this
 1. ~~Desktop + mobile first, or TV first-class from Phase 3?~~ **Decided:** TV is first-class from Phase 3 (see §6a).
 2. ~~Keep all 10 color schemes, or ship dark + light first?~~ **Decided:** Dark + Light first; others re-added in Phase 7 (see §4.1).
 3. ~~Contribute parts back, or keep the fork independent?~~ **Decided:** independent; track upstream fixes by merging (see §7.5).
-4. Name/branding for the fork (must not reuse Jellyfin trademarks for a distributed product).
+4. ~~Name/branding for the fork?~~ **Decided:** Lantern (see §7a). Before publishing, check the name is free on GitHub, npm and app stores, and do a trademark search if distributing widely.
