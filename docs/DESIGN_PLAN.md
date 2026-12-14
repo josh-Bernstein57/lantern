@@ -52,7 +52,7 @@ All tokens live in the MUI theme (`src/themes/_base/theme.ts`) and are emitted a
 ### 4.1 Color
 - **Surfaces as elevation steps**, not borders: `bg.base` (#0b0b0f), `bg.raised` (+4% lightness), `bg.overlay` (+8%), `bg.scrim` (black @ 60–80% for text over art).
 - **Launch with two schemes: Dark (default) and Light.** Both are designed together and contrast-checked against every surface step, rather than spreading effort across all 10 current schemes.
-  - The other 8 schemes (Apple TV, Blue Radiance, Purple Haze, WMC, 4× Catppuccin) stay in the codebase untouched (keeps rebases clean) and keep working for legacy pages while the "New interface" flag is off, but are hidden from the theme picker in the new UI.
+  - The other 8 schemes (Apple TV, Blue Radiance, Purple Haze, WMC, 4× Catppuccin) stay in the codebase untouched (keeps upstream merges clean) and keep working for legacy pages while the "New interface" flag is off, but are hidden from the theme picker in the new UI.
   - Users with a hidden scheme selected fall back automatically: Catppuccin Latte → Light, everything else → Dark. Their saved setting is not overwritten, so it returns when that scheme is re-added.
   - All token names are scheme-agnostic so other schemes can be re-added later as pure token mappings (see Phase 7).
 - **Accent**: keep Jellyfin blue-to-purple identity as the default accent in both schemes.
@@ -143,9 +143,15 @@ TV is a launch target alongside desktop and mobile, not a later pass. Where this
 2. **Tokens first.** Phase 1 lands tokens in the MUI theme and maps legacy SCSS variables onto `--jf-*` so old pages immediately look closer to new ones.
 3. **Data layer.** New screens use `@jellyfin/sdk` + TanStack Query hooks (pattern already in `apps/modern/features/libraries/hooks`). No new `jellyfin-apiclient` usage.
 4. **Feature flag.** A user setting "New interface (beta)" that switches between the fork's new pages and the legacy pages, so regressions are always escapable.
-5. **Keep the fork rebase-friendly.** Put new code in new directories (`src/components/ui/`, `src/apps/modern/routes/...`), touch upstream files minimally, and keep a `CHANGES-FORK.md` of every upstream file we modify.
-6. **Quality gates.** Existing lint/stylelint/vitest stay green; add Storybook (or Ladle) for the component library, visual-regression snapshots, and axe accessibility checks in CI.
-7. **Performance budget.** LCP < 2.0 s on home over LAN, no layout shift on cards (fixed aspect ratios), lists virtualised above ~100 items.
+5. **Independent fork that still tracks upstream fixes.** The fork is developed independently; nothing is planned to be contributed back. To keep receiving upstream bug fixes, translations, playback fixes and support for new server versions:
+   - Remotes: `origin` = the fork, `upstream` = `jellyfin/jellyfin-web`. The fork's own default branch is `main`; upstream's `master` is never committed to directly.
+   - **Merge** (not rebase) `upstream/master` into a `sync/upstream-YYYY-MM-DD` branch on a regular cadence (every 2 weeks, plus immediately for security fixes), resolve conflicts there, then merge to `main`. Rebasing published history would break everyone tracking the fork.
+   - Put new code in new directories (`src/components/ui/`, `src/apps/modern/routes/...`); touch upstream files only where needed and log each one in `CHANGES-FORK.md` so merge conflicts are predictable.
+   - Once a legacy page is fully replaced and the flag is removed (Phase 6), the fork may delete that upstream code; from then on, upstream changes to it are ignored and only behaviour fixes are ported by hand.
+   - Not bound by upstream conventions (PR rules, Weblate workflow, style choices) for fork-only code, but keep upstream's lint/test setup so merges stay safe.
+6. **Licensing.** jellyfin-web is GPL-2.0-or-later, so the fork is too: keep `LICENSE` and existing copyright notices, publish source for any build you distribute, and mark modified files as changed (`CHANGES-FORK.md` covers this).
+7. **Quality gates.** Existing lint/stylelint/vitest stay green; add Storybook (or Ladle) for the component library, visual-regression snapshots, and axe accessibility checks in CI.
+8. **Performance budget.** LCP < 2.0 s on home over LAN, no layout shift on cards (fixed aspect ratios), lists virtualised above ~100 items.
 
 ## 8. Roadmap
 
@@ -162,7 +168,8 @@ TV is a launch target alongside desktop and mobile, not a later pass. Where this
 
 ## 9. Risks
 
-- **Upstream churn.** Upstream is actively migrating to React too; big edits to shared files will conflict. Mitigate with new-directory code and regular (weekly) rebases.
+- **Upstream churn.** Upstream is actively migrating to React too; big edits to shared files will conflict. Mitigate with new-directory code, `CHANGES-FORK.md`, and fortnightly merge branches.
+- **Drift.** As an independent fork, the further it diverges the more expensive syncing gets. Watch upstream release notes each sync for server API changes, since server compatibility is the one thing the fork cannot drop.
 - **TV / remote navigation.** Easy to break with new components. Every component ships with a focus test in `layout-tv`, and every phase ends with a remote-only walkthrough.
 - **TV hardware performance.** Older webOS/Tizen sets have weak CPUs/GPUs and older browser engines; check the build's browser targets cover them and profile on a real device each phase.
 - **Feature parity on details/player.** These pages hide many edge cases (live TV, recordings, multi-version media, external players). Keep the legacy page reachable behind the flag until parity is proven.
@@ -172,5 +179,5 @@ TV is a launch target alongside desktop and mobile, not a later pass. Where this
 
 1. ~~Desktop + mobile first, or TV first-class from Phase 3?~~ **Decided:** TV is first-class from Phase 3 (see §6a).
 2. ~~Keep all 10 color schemes, or ship dark + light first?~~ **Decided:** Dark + Light first; others re-added in Phase 7 (see §4.1).
-3. Intend to upstream parts of this (design tokens, components) or keep the fork independent?
+3. ~~Contribute parts back, or keep the fork independent?~~ **Decided:** independent; track upstream fixes by merging (see §7.5).
 4. Name/branding for the fork (must not reuse Jellyfin trademarks for a distributed product).
