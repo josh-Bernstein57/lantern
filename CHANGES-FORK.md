@@ -53,3 +53,4 @@ Upstream base: `jellyfin/jellyfin-web` `master` @ `3bd64bb1` (2026-12-14).
 | `docs/TV_TESTING.md` | TV testing guide |
 | `deploy/docker/*`, `.dockerignore` | Lantern container: nginx serving `/web/`, proxying everything else to Jellyfin |
 | `deploy/synology/*` | Synology NAS setup: compose file and step-by-step guide |
+| `deploy/windows/*` | Windows + NVIDIA setup guide (Jellyfin on Windows, media on a NAS, Lantern via `JELLYFIN_WEB_DIR`) |

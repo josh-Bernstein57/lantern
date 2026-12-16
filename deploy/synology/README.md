@@ -8,6 +8,9 @@ This sets up two things on your NAS, in one go, from one file:
 
 You need **DSM 7.2 or newer** and about **15 minutes**. No command line.
 
+> **Have a Windows PC with an NVIDIA graphics card?** It can transcode far more video than most NAS models.
+> See [Windows PC + NAS storage](../windows/README.md) to run Jellyfin there and keep only your media on the NAS.
+
 ---
 
 ## 1. Check your NAS can run containers
