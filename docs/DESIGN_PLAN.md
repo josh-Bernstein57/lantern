@@ -1,6 +1,6 @@
 # Lantern — Design Plan
 
-Status: Phase 0 in progress · Repo: https://github.com/josh-Bernstein57/lantern · Based on upstream `jellyfin-web` 13.0.0 (commit `3bd64bb1`, 2026-12-14)
+Status: Phase 2 in progress · Repo: https://github.com/josh-Bernstein57/lantern · Based on upstream `jellyfin-web` 13.0.0 (commit `3bd64bb1`, 2026-12-14)
 
 **Lantern** is an independent fork of `jellyfin-web`. It aims to give Jellyfin's web client a modern, cohesive, cinematic UI while
 staying compatible with stock Jellyfin servers and staying close enough to upstream
@@ -29,13 +29,31 @@ Findings from reading the codebase, so the plan targets real seams instead of a 
 1. A single, coherent design system: one set of tokens, one component library (MUI themed), no visible seams between "old" and "new" pages.
 2. Content-first, cinematic browsing: big artwork, backdrops, hero areas, less chrome.
 3. Fast and fluid: skeletons instead of spinners, image blurhash placeholders (already a dependency), 60fps transitions, virtualised long lists.
-4. First-class on every form factor: phone (bottom nav, thumb reach), desktop (persistent side rail), TV (10-ft UI, D-pad focus).
+4. First-class on every form factor: phone (bottom nav, thumb reach), desktop (slim top bar), TV (10-ft UI, D-pad focus).
 5. Accessible by default: WCAG 2.2 AA contrast, visible focus, keyboard and screen-reader support, reduced-motion support.
 
 **Non-goals (for now)**
 - No server changes; the fork must work against an unmodified Jellyfin server.
 - No dashboard/admin redesign in the first pass (it is already mostly React/MUI and rarely used).
 - No new playback engine; the player internals (`components/playback`, hls.js, etc.) stay, only the OSD UI changes.
+
+## 2a. Look and feel: Netflix-style, Lantern's own brand
+
+**Decided (Phase 2):** Lantern follows the layout and feel of Netflix's apps, the streaming conventions people
+already know, while keeping its own identity.
+
+| Adopt (common streaming patterns) | Don't copy (Netflix's own marks and trade dress) |
+|---|---|
+| Dark, artwork-first screens with almost no chrome | The Netflix name, the "N" logo or anything resembling them |
+| Full-bleed spotlight ("billboard") at the top of Home with title art, a bold Play button and More info | Netflix red as the brand colour (Lantern keeps its amber brand and blue accent, §4.1) |
+| Horizontal rows of wide (16:9) thumbnails as the main browse unit; posters where artwork needs it | The Netflix Sans typeface (Lantern uses Noto Sans) |
+| Desktop: slim top bar with text links over the spotlight, turning solid on scroll; "Browse" menu on narrow windows | "N SERIES"/"TOP 10" badge designs, sounds, intro animation, marketing copy |
+| Desktop cards that grow on hover and open a preview with quick actions (Phase 3) | Screens traced from screenshots: layouts are rebuilt from Lantern tokens and components |
+| Phone: bottom tabs; TV: left icon rail that expands on focus, spotlight that follows the focused card | |
+| "Who's watching?" user picker (maps onto Jellyfin users), My List (maps onto Favourites) | |
+
+Netflix features that need server data Jellyfin doesn't have (e.g. global popularity "Top 10") are out of scope;
+equivalents use what the server provides (recently added, next up, favourites, genres).
 
 ## 3. Design principles
 
@@ -95,9 +113,9 @@ Build these in `src/components/ui/` (new), each with desktop / mobile / TV focus
 
 ## 6. Screen-by-screen redesign
 
-**Navigation shell.** Desktop: slim collapsible side rail (Home, Search, libraries, Favorites, Settings) + transparent top bar that turns solid on scroll. Mobile: bottom navigation (Home, Search, Libraries, Me) with the mini-player docked above it. TV: left rail that expands on focus.
+**Navigation shell.** Desktop: slim top bar with the logo and text links (Home, Search, libraries, Favorites), search/user/settings at the end; it lays over the spotlight with a dark scrim and turns solid on scroll, and folds the links into a "Browse" menu on narrower windows (built in Phase 2). Mobile: bottom navigation (Home, Search, Libraries, Me) with the mini-player docked above it. TV: left icon rail that expands over the page on focus.
 
-**Home.** Hero spotlight (resumable or recently added item) → "Continue watching" → "Next up" → per-library "Recently added" shelves. Users can reorder/hide shelves (maps onto existing home-section display preferences, so it stays server-compatible).
+**Home.** Netflix-style billboard spotlight (resumable or recently added item; muted trailer where the item has a local trailer, falling back to the backdrop) → "Continue watching" → "Next up" → per-library "Recently added" shelves, mostly as rows of wide thumbnails. On desktop, hovering a card for ~400 ms grows it into a preview with Play, My List, played and More info. Users can reorder/hide shelves (maps onto existing home-section display preferences, so it stays server-compatible).
 
 **Library.** Sticky header with library name, view toggle (grid/list), sort, filter chips; virtualised `MediaGrid`; A–Z rail; tabs (Movies / Collections / Genres…) become a segmented control.
 
@@ -186,8 +204,8 @@ Keep these renames in a small number of files and list them in `CHANGES-FORK.md`
 |---|---|---|
 | **0 · Setup** ✅ *(mostly done)* | Fork ✅, Lantern rename and placeholder icon (§7a) ✅, CI on fork ✅, Storybook ✅, `CHANGES-FORK.md` ✅, TV testing guide ✅ ([TV_TESTING.md](TV_TESTING.md)), Synology server setup ✅ ([deploy/synology](../deploy/synology/README.md)). Remaining: run it on a real server; TV emulator/device. | `npm start` runs against a real server; CI green; app loads on the TV rig. |
 | **1 · Foundations** ✅ *(branch `phase-1/foundations`)* | Tokens (`src/themes/lantern/tokens.ts`), type scale, new Dark + Light schemes, fallback for hidden schemes, icon set, motion tokens, legacy SCSS mapped to tokens. | Every existing page picks up the new palette/type without layout changes, in both Dark and Light, with AA contrast. |
-| **2 · Components** | `MediaCard`, `MediaRow`, `MediaGrid`, `Sheet`, form primitives, `AppShell`, `useFocusable` spatial-nav hook, `tv` theme variant. | Components in Storybook with desktop/mobile/TV stories, a11y checks and D-pad focus tests. |
-| **3 · Browse** | New shell, Home, Library, Search on new components — desktop, mobile **and TV**. | Feature-flagged; parity with legacy home sections and filters; full remote-only walkthrough passes on the TV rig. |
+| **2 · Components** *(branch `phase-2/components`)* | `MediaCard` ✅, `MediaRow` ✅, `MediaGrid` ✅ (virtualisation moved to Phase 3), `Sheet` ✅, form primitives ✅ (themed MUI inputs), `AppShell` ✅ (Netflix-style top bar, bottom tabs, TV rail), `useRovingFocus` D-pad hook ✅ (works with the app's spatial navigation), `tv` theme variant ✅. | Components in Storybook with desktop/mobile/TV stories, a11y checks and D-pad focus tests. |
+| **3 · Browse** | New shell, Home (billboard, hover-preview cards), Library (virtualised grid), Search on new components — desktop, mobile **and TV**. | Feature-flagged; parity with legacy home sections and filters; full remote-only walkthrough passes on the TV rig. |
 | **4 · Details** | React item-details page (movies, series/seasons/episodes, music albums/artists, people) for all three layouts. | `details` route moved from `legacyRoutes` to `asyncRoutes`; remote-only walkthrough passes. |
 | **5 · Playback** | New video OSD, now-playing bar, full-screen music player, queue, remote/media-key controls. | Subtitles, audio tracks, trickplay, chapters, SyncPlay controls all work, including with a TV remote. |
 | **6 · Polish** | Login/server select, preferences, transitions, dynamic accent, TV performance tuning on real hardware. | Flag removed; legacy pages for these routes deleted in the fork. |

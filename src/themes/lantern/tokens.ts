@@ -96,6 +96,41 @@ export const TYPE = {
     caption: { fontSize: '0.75rem', lineHeight: 1.35 }
 } as const;
 
+/**
+ * TV (10-foot) type scale, applied when <html> has the `layout-tv` class (see themes/_base/theme.ts).
+ * Sized for 1920×1080 viewed from a sofa: body ≥ 24px, row titles ≥ 32px, hero titles ≥ 64px.
+ */
+export const TV_TYPE = {
+    display: { fontSize: '4.5rem' },
+    h1: { fontSize: '3rem' },
+    h2: { fontSize: '2rem' },
+    h3: { fontSize: '1.75rem' },
+    h4: { fontSize: '1.5rem' },
+    body1: { fontSize: '1.5rem' },
+    body2: { fontSize: '1.375rem' },
+    label: { fontSize: '1.375rem' },
+    caption: { fontSize: '1.25rem' },
+    button: { fontSize: '1.375rem' }
+} as const;
+
+/** TV layout rules from the design plan (§6a). */
+export const TV = {
+    /** Title-safe margin on every edge: ~96px × 54px at 1920×1080. */
+    safeAreaX: '5vw',
+    safeAreaY: '5vh',
+    /** Minimum height of anything focusable, in px. */
+    minTarget: 64,
+    /** Nav rail item height, in px (the plan's ~80px focus target). */
+    railItemHeight: 80,
+    /** Scale applied to the focused card. */
+    focusScale: 1.06,
+    /** Focus ring width on TV, in px. */
+    focusRingWidth: 4
+} as const;
+
+/** Selector for styles that only apply in TV layout, for use inside MUI style objects. */
+export const TV_SELECTOR = 'html.layout-tv &';
+
 /** Corner radius scale, in px. Posters and cards use `md`. */
 export const RADIUS = {
     sm: 6,

@@ -1,7 +1,7 @@
 import type { ColorSystemOptions, ThemeOptions } from '@mui/material/styles';
 import type {} from '@mui/material/themeCssVarsAugmentation';
 
-import { DARK, FOCUS_RING_WIDTH, MOTION, RADIUS, TYPE } from '../lantern/tokens';
+import { DARK, FOCUS_RING_WIDTH, MOTION, RADIUS, TV, TV_SELECTOR, TV_TYPE, TYPE } from '../lantern/tokens';
 
 const LIST_ICON_WIDTH = 36;
 
@@ -44,15 +44,17 @@ export const DEFAULT_THEME_OPTIONS: ThemeOptions = {
         fontFamily: TYPE.fontFamily,
         button: {
             textTransform: 'none',
-            fontWeight: 600
+            fontWeight: 600,
+            [TV_SELECTOR]: TV_TYPE.button
         },
-        h1: TYPE.h1,
-        h2: TYPE.h2,
-        h3: TYPE.h3,
-        h4: TYPE.h4,
-        body1: TYPE.body1,
-        body2: TYPE.body2,
-        caption: TYPE.caption
+        // Each variant grows in TV layout (the `tv` variant of the design plan)
+        h1: { ...TYPE.h1, [TV_SELECTOR]: TV_TYPE.h1 },
+        h2: { ...TYPE.h2, [TV_SELECTOR]: TV_TYPE.h2 },
+        h3: { ...TYPE.h3, [TV_SELECTOR]: TV_TYPE.h3 },
+        h4: { ...TYPE.h4, [TV_SELECTOR]: TV_TYPE.h4 },
+        body1: { ...TYPE.body1, [TV_SELECTOR]: TV_TYPE.body1 },
+        body2: { ...TYPE.body2, [TV_SELECTOR]: TV_TYPE.body2 },
+        caption: { ...TYPE.caption, [TV_SELECTOR]: TV_TYPE.caption }
     },
     shape: {
         borderRadius: RADIUS.md
@@ -74,7 +76,10 @@ export const DEFAULT_THEME_OPTIONS: ThemeOptions = {
                 root: ({ theme }) => ({
                     '&.Mui-focusVisible': {
                         outline: `${FOCUS_RING_WIDTH}px solid ${theme.vars.palette.secondary.main}`,
-                        outlineOffset: FOCUS_RING_WIDTH
+                        outlineOffset: FOCUS_RING_WIDTH,
+                        [TV_SELECTOR]: {
+                            outlineWidth: TV.focusRingWidth
+                        }
                     }
                 })
             }
@@ -120,6 +125,15 @@ export const DEFAULT_THEME_OPTIONS: ThemeOptions = {
             defaultProps: {
                 variant: 'contained'
             },
+            styleOverrides: {
+                root: {
+                    [TV_SELECTOR]: {
+                        minHeight: TV.minTarget,
+                        paddingInline: 32,
+                        borderRadius: RADIUS.lg
+                    }
+                }
+            },
             variants: [
                 {
                     props: {
@@ -131,6 +145,59 @@ export const DEFAULT_THEME_OPTIONS: ThemeOptions = {
                     }
                 }
             ]
+        },
+        MuiIconButton: {
+            styleOverrides: {
+                root: {
+                    [TV_SELECTOR]: {
+                        minWidth: TV.minTarget,
+                        minHeight: TV.minTarget,
+                        '& .MuiSvgIcon-root': {
+                            fontSize: '2rem'
+                        }
+                    }
+                }
+            }
+        },
+        // Form primitives are MUI inputs themed here; TV gets larger text and targets
+        MuiInputBase: {
+            styleOverrides: {
+                root: {
+                    [TV_SELECTOR]: {
+                        fontSize: TV_TYPE.body1.fontSize,
+                        minHeight: TV.minTarget
+                    }
+                }
+            }
+        },
+        MuiInputLabel: {
+            styleOverrides: {
+                root: {
+                    [TV_SELECTOR]: {
+                        fontSize: TV_TYPE.body2.fontSize
+                    }
+                }
+            }
+        },
+        MuiSwitch: {
+            styleOverrides: {
+                root: {
+                    [TV_SELECTOR]: {
+                        transform: 'scale(1.4)',
+                        marginInline: 12
+                    }
+                }
+            }
+        },
+        MuiMenuItem: {
+            styleOverrides: {
+                root: {
+                    [TV_SELECTOR]: {
+                        minHeight: TV.minTarget,
+                        fontSize: TV_TYPE.body1.fontSize
+                    }
+                }
+            }
         },
         MuiFormControl: {
             defaultProps: {

@@ -10,13 +10,14 @@ Upstream base: `jellyfin/jellyfin-web` `master` @ `3bd64bb1` (2026-12-14).
 | File | Change | Why |
 |---|---|---|
 | `README.md` | Replaced with Lantern README | Fork identity |
-| `package.json` | `name` → `lantern-web`, `description`, `repository` → fork; removed `@jellyfin/ux-web`; added Storybook deps and `storybook` / `build:storybook` scripts | Branding, tooling |
+| `package.json` | `name` → `lantern-web`, `description`, `repository` → fork; removed `@jellyfin/ux-web`; added Storybook deps and `storybook` / `build:storybook` scripts; `@storybook/addon-a11y` and `axe-core` for accessibility checks | Branding, tooling |
 | `package-lock.json` | Regenerated for the `package.json` changes above | Matches `package.json` |
 | `tsconfig.json` | `moduleResolution` `node` → `bundler` | Storybook's packages only publish types via `exports`; `bundler` matches how webpack/Vite resolve anyway. Type check, tests and build verified unchanged. |
 | `eslint.config.mjs` | Ignore `storybook-static` | Storybook build output |
 | `.gitignore` | Ignore `storybook-static` | Storybook build output |
 | `src/types/assets.d.ts` | Declare `*.svg` imports | Brand SVGs imported in stories |
-| `src/themes/_base/theme.ts` | Type scale, radius, motion and component overrides from Lantern tokens; `brand` palette color | Phase 1 foundations |
+| `src/themes/_base/theme.ts` | Type scale, radius, motion and component overrides from Lantern tokens; `brand` palette color; TV variant (larger type and targets under `html.layout-tv`) | Phase 1 foundations, Phase 2 TV variant |
+| `src/strings/en-us.json` | Added `LanternBrowse`, `LanternPercentWatched`, `LanternSeeAll` (other languages fall back to English) | Phase 2 components |
 | `src/themes/_base/_theme.scss` | Scrollbar colors made themable (`$scrollbar-thumb`, `$scrollbar-track`, defaults unchanged) | Phase 1 foundations |
 | `src/themes/dark/*`, `src/themes/light/*` | Rebuilt from Lantern tokens | Phase 1 Dark + Light schemes |
 | `src/themes/styles.d.ts` | `brand` palette type | Phase 1 foundations |
@@ -48,7 +49,9 @@ Upstream base: `jellyfin/jellyfin-web` `master` @ `3bd64bb1` (2026-12-14).
 | `.github/workflows/lantern-ci.yml` | Lint, stylelint, type check, tests, builds and Storybook build on `main` and PRs |
 | `.github/workflows/lantern-image.yml` | Builds, smoke-tests and publishes the Lantern container to `ghcr.io` |
 | `.storybook/*` | Storybook config: MUI theme, Dark/Light and Desktop/Mobile/TV toolbar |
-| `src/stories/*` | Foundation stories (brand, tokens) |
+| `src/stories/*` | Storybook stories: foundations (brand, tokens, form controls) and components, each in desktop/mobile/TV |
+| `src/components/ui/*` | Lantern component library: `AppShell`, `MediaCard`, `MediaRow`, `MediaGrid`, `Sheet`, D-pad focus hook, layout hook, with tests |
+| `.storybook/shims/*` | Storybook stand-ins for app-wide modules (translations, scroll manager) |
 | `src/themes/lantern/*` | Lantern tokens (TS + SCSS), scheme builder, scheme fallback, contrast and sync tests |
 | `docs/TV_TESTING.md` | TV testing guide |
 | `deploy/docker/*`, `.dockerignore` | Lantern container: nginx serving `/web/`, proxying everything else to Jellyfin |
