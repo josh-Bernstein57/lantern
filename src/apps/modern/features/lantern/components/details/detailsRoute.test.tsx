@@ -1,0 +1,77 @@
+import { render, screen } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const state = vi.hoisted(() => ({
+    lantern: true,
+    query: { data: undefined as object | undefined, isPending: false, isError: false },
+    requestedId: undefined as string | undefined
+}));
+
+vi.mock('components/layoutManager', () => ({
+    default: { get lantern() { return state.lantern; } }
+}));
+vi.mock('hooks/useApi', () => ({ useApi: () => ({ user: { ServerId: 'here' } }) }));
+vi.mock('hooks/useItem', () => ({
+    useItem: (id?: string) => {
+        state.requestedId = id;
+        return state.query;
+    }
+}));
+vi.mock('components/viewManager/ViewManagerPage', () => ({ default: () => <p>existing page</p> }));
+vi.mock('components/Page', () => ({ default: () => <p>loading</p> }));
+vi.mock('./LanternDetails', () => ({
+    default: ({ item }: { item: { Name: string } }) => <p>lantern page: {item.Name}</p>
+}));
+
+// The route sits in the app's routes folder, which is bundled whole, so its test lives here
+import Details from 'apps/modern/routes/details';
+
+const open = (search: string) => render(
+    <MemoryRouter initialEntries={[ `/details${search}` ]}><Details /></MemoryRouter>
+);
+
+describe('details route', () => {
+    beforeEach(() => {
+        state.lantern = true;
+        state.query = { data: undefined, isPending: false, isError: false };
+        state.requestedId = undefined;
+    });
+
+    it('keeps the existing page when the Lantern interface is off, without fetching', () => {
+        state.lantern = false;
+        open('?id=1');
+        expect(screen.getByText('existing page')).toBeInTheDocument();
+        expect(state.requestedId).toBeUndefined();
+    });
+
+    it('shows Lantern’s page for a film', () => {
+        state.query.data = { Id: '1', Name: 'Dracula', Type: 'Movie' };
+        open('?id=1');
+        expect(screen.getByText('lantern page: Dracula')).toBeInTheDocument();
+        expect(state.requestedId).toBe('1');
+    });
+
+    it('keeps the existing page for kinds Lantern has no page for yet', () => {
+        state.query.data = { Id: '2', Name: 'A show', Type: 'Series' };
+        open('?id=2');
+        expect(screen.getByText('existing page')).toBeInTheDocument();
+    });
+
+    it('keeps the existing page for items on another server, and when the item fails to load', () => {
+        open('?id=1&serverId=elsewhere');
+        expect(screen.getByText('existing page')).toBeInTheDocument();
+        expect(state.requestedId).toBeUndefined();
+
+        state.query.isError = true;
+        open('?id=1&serverId=here');
+        expect(screen.getAllByText('existing page')).toHaveLength(2);
+    });
+
+    it('holds an empty page while the item loads', () => {
+        state.query.isPending = true;
+        open('?id=1');
+        expect(screen.getByText('loading')).toBeInTheDocument();
+    });
+});

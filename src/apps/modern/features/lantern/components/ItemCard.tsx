@@ -11,7 +11,7 @@ import globalize from 'lib/globalize';
 import * as userSettings from 'scripts/settings/userSettings';
 
 import { getCardImage } from '../utils/itemImage';
-import { getCardText, getPlayState } from '../utils/itemText';
+import { getCardText, getPlayState, getSeasonEpisodeText } from '../utils/itemText';
 import { getAiredPercent, isRecordingNow } from '../utils/liveTv';
 import { hasPreview } from '../utils/preview';
 import ItemPreview from './ItemPreview';
@@ -29,6 +29,8 @@ export interface ItemCardProps {
     isRecording?: boolean;
     /** The time that live programmes' progress is shown for. Defaults to now. */
     now?: number;
+    /** On its own show's page: name episodes by number and title, without the show. */
+    isInShow?: boolean;
 }
 
 /** Sharp on high-density screens without fetching images far bigger than the card. */
@@ -39,7 +41,7 @@ const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
  * resting the mouse on something to watch grows it into a preview with quick actions.
  */
 const ItemCard: FC<ItemCardProps> = ({
-    item: listItem, shape, onChanged, preferEpisodeImage, context = 'home', isRecording, now
+    item: listItem, shape, onChanged, preferEpisodeImage, context = 'home', isRecording, now, isInShow = false
 }) => {
     const { api, user } = useApi();
     const layout = useLayoutMode();
@@ -57,7 +59,7 @@ const ItemCard: FC<ItemCardProps> = ({
     const image = useMemo(() => getCardImage(api, item, shape, width * pixelRatio(), {
         preferEpisodeImage: preferEpisodeImage ?? userSettings.useEpisodeImagesInNextUpAndResume()
     }), [ api, item, preferEpisodeImage, shape, width ]);
-    const { title, subtitle } = getCardText(item);
+    const { title, subtitle } = isInShow && item.Type === 'Episode' ? getSeasonEpisodeText(item) : getCardText(item);
     const { progress: watched, played } = getPlayState(item);
     const aired = getAiredPercent(item, now);
     const progress = aired ?? watched;

@@ -15,11 +15,19 @@ interface ItemRowProps {
     isRecording?: boolean;
     /** For live rows: when the items were fetched, the time their progress bars show. */
     updatedAt?: number;
+    /** Show episodes' own stills rather than their series artwork. Defaults to the user's display setting. */
+    preferEpisodeImage?: boolean;
+    /** Passed on to the items' pages. */
+    context?: string;
+    /** On a show's own page: name episodes without the show. */
+    isInShow?: boolean;
     onChanged: () => void;
 }
 
 /** A titled row of server items. Rows with nothing in them aren't shown. */
-const ItemRow: FC<ItemRowProps> = ({ title, items, shape, seeAllHref, isRecording, updatedAt, onChanged }) => {
+const ItemRow: FC<ItemRowProps> = ({
+    title, items, shape, seeAllHref, isRecording, updatedAt, preferEpisodeImage, context, isInShow, onChanged
+}) => {
     const layout = useLayoutMode();
     if (!items?.length) return null;
 
@@ -37,6 +45,9 @@ const ItemRow: FC<ItemRowProps> = ({ title, items, shape, seeAllHref, isRecordin
                     shape={shape}
                     isRecording={isRecording}
                     now={updatedAt}
+                    preferEpisodeImage={preferEpisodeImage}
+                    context={context}
+                    isInShow={isInShow}
                     onChanged={onChanged}
                 />
             ))}

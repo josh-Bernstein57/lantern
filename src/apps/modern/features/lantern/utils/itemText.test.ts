@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { getCardText, getEpisodeNumber, getMetaLine, getPlayState, getYears } from './itemText';
+import { getCardText, getEpisodeNumber, getMetaLine, getPlayState, getSeasonEpisodeText, getYears } from './itemText';
 
 vi.mock('scripts/datetime', () => ({
     getDisplayDuration: () => '1h 32m',
@@ -15,6 +15,14 @@ describe('getMetaLine', () => {
         })).toBe('1943  ·  PG  ·  1h 32m  ·  War, Drama, Action');
         expect(getMetaLine({ Type: 'Series', ProductionYear: 2020, RunTimeTicks: 1 })).toBe('2020');
         expect(getMetaLine({ Type: 'Movie' })).toBe('');
+    });
+});
+
+describe('getSeasonEpisodeText', () => {
+    it('names an episode by number and title, with its length, and leaves out the show', () => {
+        expect(getSeasonEpisodeText({ Type: 'Episode', SeriesName: 'Show', IndexNumber: 2, Name: 'Mars', RunTimeTicks: 1 }))
+            .toEqual({ title: '2. Mars', subtitle: '1h 32m' });
+        expect(getSeasonEpisodeText({ Type: 'Episode', Name: 'Special' })).toEqual({ title: 'Special', subtitle: undefined });
     });
 });
 

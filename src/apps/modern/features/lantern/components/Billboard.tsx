@@ -28,7 +28,7 @@ const HEIGHT = {
 } as const;
 
 // No `inset`: older TV browsers don't support it
-const fill = { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as const;
+export const fill = { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as const;
 
 /** `#rrggbb` → `rgba(r, g, b, alpha)`. */
 const withAlpha = (hex: string, alpha: number) => {
@@ -40,7 +40,7 @@ const withAlpha = (hex: string, alpha: number) => {
  * Fades the artwork into the page. An eased curve rather than a straight ramp, which leaves a visible line where
  * the ramp meets the flat page colour.
  */
-const easedFade = (hex: string) => 'linear-gradient(to bottom, ' + [
+export const easedFade = (hex: string) => 'linear-gradient(to bottom, ' + [
     [ 0, 0 ], [ 0.1, 20 ], [ 0.3, 45 ], [ 0.6, 70 ], [ 0.85, 88 ], [ 1, 100 ]
 ].map(([ alpha, stop ]) => `${withAlpha(hex, alpha)} ${stop}%`).join(', ') + ')';
 

@@ -62,6 +62,15 @@ export function getCardText(item: BaseItemDto) {
     }
 }
 
+/** An episode's card within its own show's page, where the show's name goes without saying: "2. Name", length. */
+export function getSeasonEpisodeText(item: BaseItemDto) {
+    const name = item.Name ?? '';
+    return {
+        title: item.IndexNumber != null ? `${item.IndexNumber}. ${name}` : name,
+        subtitle: item.RunTimeTicks ? getDisplayDuration(item.RunTimeTicks) : undefined
+    };
+}
+
 /** Percent watched, for the progress bar, and whether the item has been played. */
 export function getPlayState(item: BaseItemDto) {
     const userData = item.UserData;

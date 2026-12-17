@@ -1,0 +1,261 @@
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
+import type { UserItemDataDto } from '@jellyfin/sdk/lib/generated-client/models/user-item-data-dto';
+import BookmarkBorderRounded from '@mui/icons-material/BookmarkBorderRounded';
+import BookmarkRounded from '@mui/icons-material/BookmarkRounded';
+import CheckRounded from '@mui/icons-material/CheckRounded';
+import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
+import MovieRounded from '@mui/icons-material/MovieRounded';
+import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
+import ReplayRounded from '@mui/icons-material/ReplayRounded';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import { useQueryClient } from '@tanstack/react-query';
+import React, { type FC, type MouseEvent, type ReactNode, useCallback, useEffect, useRef } from 'react';
+
+import { useToggleFavoriteMutation } from 'apps/modern/features/libraries/hooks/api/useToggleFavorite';
+import { useTogglePlayedMutation } from 'apps/modern/features/libraries/hooks/api/useTogglePlayed';
+import focusManager from 'components/focusManager';
+import itemContextMenu from 'components/itemContextMenu';
+import itemHelper from 'components/itemHelper';
+import { playbackManager } from 'components/playback/playbackmanager';
+import { appRouter } from 'components/router/appRouter';
+import { useLayoutMode } from 'components/ui';
+import { useApi } from 'hooks/useApi';
+import { getItemQuery } from 'hooks/useItem';
+import globalize from 'lib/globalize';
+
+import type { TrackChoice } from '../../utils/details';
+import { isResumable } from '../../utils/playItem';
+
+interface IconActionProps {
+    label: string;
+    isActive?: boolean;
+    onClick: (event: MouseEvent<HTMLElement>) => void;
+    children: ReactNode;
+}
+
+/** A round button for a secondary action, filled in when it's on (in My List, watched). */
+const IconAction: FC<IconActionProps> = ({ label, isActive = false, onClick, children }) => (
+    <IconButton
+        aria-label={label}
+        aria-pressed={isActive}
+        title={label}
+        onClick={onClick}
+        sx={{
+            width: 48,
+            height: 48,
+            border: '2px solid',
+            borderColor: isActive ? 'transparent' : 'rgba(255, 255, 255, 0.5)',
+            color: '#fff',
+            bgcolor: isActive ? 'primary.main' : 'rgba(42, 42, 42, 0.6)',
+            '&:hover': { borderColor: '#fff', bgcolor: isActive ? 'primary.main' : 'rgba(42, 42, 42, 0.8)' }
+        }}
+    >
+        {children}
+    </IconButton>
+);
+
+const secondaryButton = {
+    bgcolor: 'rgba(109, 109, 110, 0.7)',
+    color: '#fff',
+    fontWeight: 700,
+    '&:hover': { bgcolor: 'rgba(109, 109, 110, 0.5)' }
+};
+
+interface DetailsActionsProps {
+    item: BaseItemDto;
+    /** The version and tracks picked on the page, if it offers a choice. */
+    choice?: TrackChoice;
+    /** Shows a change to the user's data at once, before the server confirms it. */
+    onUserDataChange: (userData: UserItemDataDto | undefined) => void;
+    /** Something changed on the server: refetch the page. */
+    onChanged: () => void;
+}
+
+/**
+ * The page's buttons: Play or Resume, Start over, the trailer, My List, watched and the menu of everything else.
+ * On TV, Play has focus when the page opens, so OK starts watching.
+ */
+const DetailsActions: FC<DetailsActionsProps> = ({ item, choice, onUserDataChange, onChanged }) => {
+    const { api, user } = useApi();
+    const queryClient = useQueryClient();
+    const layout = useLayoutMode();
+    const playRef = useRef<HTMLButtonElement>(null);
+    const { mutateAsync: toggleFavorite, isPending: isFavoritePending } = useToggleFavoriteMutation();
+    const { mutateAsync: togglePlayed, isPending: isPlayedPending } = useTogglePlayedMutation();
+
+    const canPlay = playbackManager.canPlay(item);
+    const resumable = isResumable(item);
+    const hasTrailer = Boolean(item.LocalTrailerCount || item.RemoteTrailers?.length)
+        && playbackManager.getSupportedCommands().includes('PlayTrailers');
+    const isFavorite = Boolean(item.UserData?.IsFavorite);
+    const isPlayed = Boolean(item.UserData?.Played);
+    const isMobile = layout === 'mobile';
+
+    useEffect(() => {
+        if (layout === 'tv' && playRef.current) focusManager.focus(playRef.current);
+    }, [ layout ]);
+
+    const play = useCallback((startPositionTicks: number) => {
+        playbackManager.play({
+            items: [ item ],
+            startPositionTicks,
+            ...(choice && {
+                mediaSourceId: choice.mediaSourceId,
+                audioStreamIndex: choice.audioStreamIndex,
+                subtitleStreamIndex: choice.subtitleStreamIndex
+            })
+        }).catch((err: unknown) => {
+            console.error('[DetailsActions] failed to play', err);
+        });
+    }, [ choice, item ]);
+
+    const onPlay = useCallback(() => {
+        play(resumable ? item.UserData?.PlaybackPositionTicks ?? 0 : 0);
+    }, [ item, play, resumable ]);
+    const onStartOver = useCallback(() => play(0), [ play ]);
+    const onTrailer = useCallback(() => {
+        playbackManager.playTrailers(item).catch((err: unknown) => {
+            console.error('[DetailsActions] failed to play the trailer', err);
+        });
+    }, [ item ]);
+
+    /** Shows a change at once; the refetch replaces it, or it's undone if the server refuses. */
+    const change = useCallback((changes: Partial<UserItemDataDto>, save: () => Promise<unknown>) => {
+        onUserDataChange({ ...item.UserData, ...changes } as UserItemDataDto);
+        save()
+            .then(onChanged)
+            .catch((err: unknown) => {
+                console.error('[DetailsActions] failed to update user data', err);
+                onUserDataChange(undefined);
+            });
+    }, [ item, onChanged, onUserDataChange ]);
+
+    const onToggleFavorite = useCallback(() => {
+        if (isFavoritePending) return;
+        change({ IsFavorite: !isFavorite }, () => toggleFavorite({ itemId: item.Id!, isFavorite }));
+    }, [ change, isFavorite, isFavoritePending, item, toggleFavorite ]);
+
+    const onTogglePlayed = useCallback(() => {
+        if (isPlayedPending) return;
+        change(
+            { Played: !isPlayed, PlaybackPositionTicks: 0, PlayedPercentage: undefined },
+            () => togglePlayed({ itemId: item.Id!, isPlayed })
+        );
+    }, [ change, isPlayed, isPlayedPending, item, togglePlayed ]);
+
+    const onMore = useCallback(async (event: MouseEvent<HTMLElement>) => {
+        if (!user) return;
+        const button = event.currentTarget;
+        // With several versions, the menu (delete, edit, download…) is for the one picked
+        const versionId = choice?.mediaSourceId;
+        const target = versionId && versionId !== item.Id ?
+            await queryClient.query(getItemQuery(api, versionId, user.Id)) :
+            item;
+
+        itemContextMenu.show({
+            item: target,
+            user,
+            positionTo: button,
+            open: false,
+            play: false,
+            playAllFromHere: false,
+            queueAllFromHere: false,
+            cancelTimer: false,
+            record: false,
+            deleteItem: target.CanDelete === true,
+            shuffle: false,
+            instantMix: false,
+            share: true
+        })
+            .then((result: { updated?: boolean; deleted?: boolean }) => {
+                if (result.deleted) {
+                    const parentId = target.SeasonId || target.SeriesId || target.ParentId;
+                    // Its page is gone: go up to the season or show, or Home
+                    Promise.resolve(parentId ? appRouter.showItem(parentId, target.ServerId) : appRouter.goHome())
+                        .catch((err: unknown) => console.error('[DetailsActions] failed to leave a deleted item', err));
+                } else if (result.updated) {
+                    onChanged();
+                }
+            })
+            // Rejects when dismissed
+            .catch(() => { /* no-op */ });
+    }, [ api, choice, item, onChanged, queryClient, user ]);
+
+    return (
+        <Box
+            // Every button takes focus, so the remote moves to whichever is nearest from above or below
+            role='group'
+            aria-label={globalize.translate('LanternActions')}
+            sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                // Spacing without flex gap (older TV browsers): a margin on every button, cancelled on the row
+                m: '-6px',
+                '& > *': { m: '6px' }
+            }}
+        >
+            {canPlay && (
+                <Button
+                    ref={playRef}
+                    variant='contained'
+                    size='large'
+                    startIcon={<PlayArrowRounded />}
+                    onClick={onPlay}
+                    sx={{
+                        bgcolor: '#fff',
+                        color: '#000',
+                        fontWeight: 700,
+                        px: '28px',
+                        '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.8)' },
+                        ...(isMobile && { width: 'calc(100% - 12px)' })
+                    }}
+                >
+                    {globalize.translate(resumable ? 'ButtonResume' : 'Play')}
+                </Button>
+            )}
+            {canPlay && resumable && (
+                <Button
+                    variant='contained'
+                    size='large'
+                    startIcon={<ReplayRounded />}
+                    onClick={onStartOver}
+                    sx={{ ...secondaryButton, ...(isMobile && { width: 'calc(100% - 12px)' }) }}
+                >
+                    {globalize.translate('LanternStartOver')}
+                </Button>
+            )}
+            {hasTrailer && (
+                <Button variant='contained' size='large' startIcon={<MovieRounded />} onClick={onTrailer} sx={secondaryButton}>
+                    {globalize.translate('ButtonTrailer')}
+                </Button>
+            )}
+            {itemHelper.canRate(item) && (
+                <IconAction
+                    label={globalize.translate(isFavorite ? 'LanternRemoveFromMyList' : 'LanternAddToMyList')}
+                    isActive={isFavorite}
+                    onClick={onToggleFavorite}
+                >
+                    {isFavorite ? <BookmarkRounded /> : <BookmarkBorderRounded />}
+                </IconAction>
+            )}
+            {item.UserData && itemHelper.canMarkPlayed(item) && (
+                <IconAction
+                    label={globalize.translate(isPlayed ? 'MarkUnplayed' : 'MarkPlayed')}
+                    isActive={isPlayed}
+                    onClick={onTogglePlayed}
+                >
+                    <CheckRounded />
+                </IconAction>
+            )}
+            { }
+            <IconAction label={globalize.translate('ButtonMore')} onClick={onMore}>
+                <MoreHorizRounded />
+            </IconAction>
+        </Box>
+    );
+};
+
+export default DetailsActions;
