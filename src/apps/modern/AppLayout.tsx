@@ -8,17 +8,45 @@ import AppBody from 'components/AppBody';
 import CustomCss from 'components/CustomCss';
 import OffsetAppBar from 'components/OffsetAppBar';
 import ThemeCss from 'components/ThemeCss';
+import layoutManager from 'components/layoutManager';
+import { PUBLIC_PATHS } from 'components/router/appRouter';
 import { useApi } from 'hooks/useApi';
 
 import AppToolbar from './components/AppToolbar';
 import AppDrawer, { isDrawerPath } from './components/drawers/AppDrawer';
+import LanternShell from './features/lantern/components/LanternShell';
 import LibraryToolbar from './features/libraries/components/LibraryToolbar';
 import { LibraryProvider } from './features/libraries/hooks/useLibrary';
 import { isLibraryPath } from './features/libraries/utils/path';
 
 import './AppOverrides.scss';
 
-export const Component = () => {
+/** The Lantern interface (beta): the Lantern shell around signed-in pages; sign-in and the player stay bare. */
+const LanternLayout = () => {
+    const { user } = useApi();
+    const location = useLocation();
+    const isBare = !user || location.pathname === '/video' || PUBLIC_PATHS.includes(location.pathname);
+    const page = (
+        <AppBody>
+            <Outlet />
+        </AppBody>
+    );
+
+    return (
+        <LibraryProvider>
+            {isBare ? page : (
+                <LanternShell>
+                    {isLibraryPath(location.pathname) && <LibraryToolbar />}
+                    {page}
+                </LanternShell>
+            )}
+            <ThemeCss />
+            <CustomCss />
+        </LibraryProvider>
+    );
+};
+
+const ClassicLayout = () => {
     const [ isDrawerActive, setIsDrawerActive ] = useState(false);
     const { user } = useApi();
     const location = useLocation();
@@ -80,3 +108,5 @@ export const Component = () => {
         </LibraryProvider>
     );
 };
+
+export const Component = () => (layoutManager.lantern ? <LanternLayout /> : <ClassicLayout />);

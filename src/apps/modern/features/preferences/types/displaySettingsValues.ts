@@ -13,6 +13,8 @@ export interface DisplaySettingsValues {
     enableRewatchingInNextUp: boolean;
     episodeImagesInNextUp: boolean;
     language: string;
+    /** This device uses the Lantern interface (beta). Stored per device, like the layout. */
+    lanternInterface: boolean;
     layout: string;
     libraryPageSize: number;
     maxDaysForNextUp: number;

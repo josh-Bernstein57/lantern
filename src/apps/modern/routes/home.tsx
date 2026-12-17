@@ -6,6 +6,7 @@ import globalize from '../../../lib/globalize';
 import { clearBackdrop } from '../../../components/backdrop/backdrop';
 import layoutManager from '../../../components/layoutManager';
 import Page from '../../../components/Page';
+import LanternHome from '../features/lantern/components/LanternHome';
 import { EventType } from 'constants/eventType';
 import Events from 'utils/events';
 
@@ -27,7 +28,7 @@ type ControllerProps = {
     destroy: () => void;
 };
 
-const Home = () => {
+const LegacyHome = () => {
     const [ searchParams ] = useSearchParams();
     const initialTabIndex = parseInt(searchParams.get('tab') ?? '0', 10);
 
@@ -183,6 +184,13 @@ const Home = () => {
             </Page>
         </div>
     );
+};
+
+/** Lantern's Home when the Lantern interface (beta) is on; My List (tab 1) still uses the favourites tab below. */
+const Home = () => {
+    const [ searchParams ] = useSearchParams();
+    if (layoutManager.lantern && searchParams.get('tab') !== '1') return <LanternHome />;
+    return <LegacyHome />;
 };
 
 export default Home;

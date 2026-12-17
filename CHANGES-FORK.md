@@ -17,7 +17,12 @@ Upstream base: `jellyfin/jellyfin-web` `master` @ `3bd64bb1` (2026-12-14).
 | `.gitignore` | Ignore `storybook-static` | Storybook build output |
 | `src/types/assets.d.ts` | Declare `*.svg` imports | Brand SVGs imported in stories |
 | `src/themes/_base/theme.ts` | Type scale, radius, motion and component overrides from Lantern tokens; `brand` palette color; TV variant (larger type and targets under `html.layout-tv`) | Phase 1 foundations, Phase 2 TV variant |
-| `src/strings/en-us.json` | Added `LanternBrowse`, `LanternPercentWatched`, `LanternSeeAll` (other languages fall back to English) | Phase 2 components |
+| `src/strings/en-us.json` | Added `LanternBrowse`, `LanternPercentWatched`, `LanternSeeAll`, `LanternInterface`, `LanternInterfaceHelp`, `LanternMoreInfo`, `LanternMyList` (other languages fall back to English) | Phase 2 components, Phase 3 Home |
+| `src/scripts/settings/appSettings.js` | `lanternInterface()` device setting (default off) | Phase 3 feature flag |
+| `src/components/layoutManager.js` | `lantern` property; with the flag on, the TV layout uses the modern app | Phase 3: TV on the new shell |
+| `src/apps/modern/AppLayout.tsx` | With the flag on, renders the Lantern shell instead of the toolbar/drawer (sign-in pages and the player stay bare) | Phase 3 shell |
+| `src/apps/modern/routes/home.tsx` | With the flag on, `/home` renders Lantern's Home; My List (`?tab=1`) keeps the existing favourites tab | Phase 3 Home |
+| `src/apps/modern/features/preferences/*` (`DisplayPreferences.tsx`, `useDisplaySettings.ts`, `useDisplaySettingForm.ts`, `displaySettingsValues.ts`) | "Lantern interface (beta)" checkbox; the app reloads when it changes | Phase 3 feature flag |
 | `src/themes/_base/_theme.scss` | Scrollbar colors made themable (`$scrollbar-thumb`, `$scrollbar-track`, defaults unchanged) | Phase 1 foundations |
 | `src/themes/dark/*`, `src/themes/light/*` | Rebuilt from Lantern tokens | Phase 1 Dark + Light schemes |
 | `src/themes/styles.d.ts` | `brand` palette type | Phase 1 foundations |
@@ -51,6 +56,7 @@ Upstream base: `jellyfin/jellyfin-web` `master` @ `3bd64bb1` (2026-12-14).
 | `.storybook/*` | Storybook config: MUI theme, Dark/Light and Desktop/Mobile/TV toolbar |
 | `src/stories/*` | Storybook stories: foundations (brand, tokens, form controls) and components, each in desktop/mobile/TV |
 | `src/components/ui/*` | Lantern component library: `AppShell`, `MediaCard`, `MediaRow`, `MediaGrid`, `Sheet`, D-pad focus hook, layout hook, with tests |
+| `src/apps/modern/features/lantern/*` | Lantern interface screens: shell, Home (billboard, rows), item card, home queries, image/text/nav helpers, with tests |
 | `.storybook/shims/*` | Storybook stand-ins for app-wide modules (translations, scroll manager) |
 | `src/themes/lantern/*` | Lantern tokens (TS + SCSS), scheme builder, scheme fallback, contrast and sync tests |
 | `docs/TV_TESTING.md` | TV testing guide |

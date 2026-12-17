@@ -22,6 +22,7 @@ class LayoutManager {
     mobile = false;
     desktop = false;
     modern = false;
+    lantern = false;
 
     setLayout(layout = '', save = true) {
         const layoutValue = (!layout || layout === LayoutMode.Auto) ? '' : layout;
@@ -38,7 +39,9 @@ class LayoutManager {
         }
 
         console.debug('[LayoutManager] using layout mode', normalizedLayout);
-        this.modern = !isLegacyLayout;
+        // The Lantern interface (beta) brings TV into the modern app, so the new shell and Home work with a remote.
+        this.lantern = appSettings.lanternInterface();
+        this.modern = !isLegacyLayout || (this.lantern && normalizedLayout === LayoutMode.Tv);
         if (layoutValue === LayoutMode.Modern) {
             const legacyLayoutMode = browser.mobile ? LayoutMode.Mobile : LayoutMode.Desktop;
             console.debug('[LayoutManager] using legacy layout mode', legacyLayoutMode);

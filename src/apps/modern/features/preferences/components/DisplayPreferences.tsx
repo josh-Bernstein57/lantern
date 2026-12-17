@@ -78,6 +78,23 @@ export function DisplayPreferences({ onChange, values }: Readonly<DisplayPrefere
 
             <FormControl fullWidth>
                 <FormControlLabel
+                    aria-describedby='display-settings-lantern-description'
+                    control={
+                        <Checkbox
+                            checked={values.lanternInterface}
+                            onChange={onChange}
+                        />
+                    }
+                    label={globalize.translate('LanternInterface')}
+                    name='lanternInterface'
+                />
+                <FormHelperText id='display-settings-lantern-description'>
+                    {globalize.translate('LanternInterfaceHelp')}
+                </FormHelperText>
+            </FormControl>
+
+            <FormControl fullWidth>
+                <FormControlLabel
                     aria-describedby='display-settings-disable-css-description'
                     control={
                         <Checkbox

@@ -1,0 +1,37 @@
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
+import { CollectionType } from '@jellyfin/sdk/lib/generated-client/models/collection-type';
+
+/** Nav ids that aren't libraries. Libraries use their item id. */
+export const NavId = {
+    Home: 'home',
+    Search: 'search',
+    MyList: 'mylist',
+    Settings: 'settings'
+} as const;
+
+/** "My List" opens the favourites tab of Home. */
+export const MY_LIST_HREF = '#/home?tab=1';
+
+interface CurrentNavParams {
+    pathname: string;
+    searchParams: URLSearchParams;
+    views: BaseItemDto[];
+    /** The library an item page belongs to, from its ancestors. */
+    ancestorLibraryId?: string | null;
+}
+
+/** Which nav item the current page belongs to, so the shell can mark it. */
+export function getCurrentNavId({ pathname, searchParams, views, ancestorLibraryId }: CurrentNavParams) {
+    if (pathname === '/home') {
+        return searchParams.get('tab') === '1' ? NavId.MyList : NavId.Home;
+    }
+    if (pathname === '/search') return NavId.Search;
+    if (pathname.startsWith('/mypreferences') || pathname === '/userprofile') return NavId.Settings;
+
+    if (searchParams.get('collectionType') === CollectionType.Livetv) {
+        return views.find(view => view.CollectionType === CollectionType.Livetv)?.Id ?? undefined;
+    }
+
+    const libraryId = searchParams.get('topParentId') || searchParams.get('parentId') || ancestorLibraryId;
+    return views.find(view => view.Id === libraryId)?.Id ?? undefined;
+}
