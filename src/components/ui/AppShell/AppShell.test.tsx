@@ -106,8 +106,9 @@ describe('AppShell', () => {
         expect(navLink('Movies')).toHaveFocus();
         fireEvent.keyDown(navLink('Movies'), { key: 'ArrowUp' });
         expect(navLink('Search')).toHaveFocus();
-        // Right leaves the rail for the page
-        expect(fireEvent.keyDown(navLink('Search'), { key: 'ArrowRight' })).toBe(true);
+        // Right goes back to the card you came from
+        expect(fireEvent.keyDown(navLink('Search'), { key: 'ArrowRight' })).toBe(false);
+        expect(screen.getByRole('button', { name: 'First card' })).toHaveFocus();
     });
 
     it.each([ 'desktop', 'mobile', 'tv' ] as const)('has no accessibility violations (%s)', async (layout) => {

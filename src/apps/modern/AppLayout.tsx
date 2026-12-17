@@ -37,7 +37,10 @@ const LanternLayout = () => {
             {isBare ? page : (
                 <LanternShell>
                     {isLibraryPath(location.pathname) && <LibraryToolbar />}
-                    {page}
+                    {/* Pages are absolutely positioned (viewContainer), so anchor them below the toolbar */}
+                    <Box sx={{ position: 'relative', flexGrow: 1 }}>
+                        {page}
+                    </Box>
                 </LanternShell>
             )}
             <ThemeCss />

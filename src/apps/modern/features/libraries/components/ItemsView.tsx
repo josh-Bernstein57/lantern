@@ -1,3 +1,4 @@
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
 import { ImageType } from '@jellyfin/sdk/lib/generated-client/models/image-type';
 import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by';
 import Box from '@mui/material/Box';
@@ -6,10 +7,12 @@ import React, { type FC, SetStateAction, useCallback, useMemo } from 'react';
 
 import { useLibrary } from 'apps/modern/features/libraries/hooks/useLibrary';
 import { getDefaultLibraryViewSettings } from 'apps/modern/features/libraries/utils/settings';
+import LanternItemsGrid from 'apps/modern/features/lantern/components/LanternItemsGrid';
 import Cards from 'components/cardbuilder/Card/Cards';
 import { CardShape } from 'components/cardbuilder/utils/shape';
 import NoItemsMessage from 'components/common/NoItemsMessage';
 import Lists from 'components/listview/List/Lists';
+import layoutManager from 'components/layoutManager';
 import Loading from 'components/loading/LoadingComponent';
 import { ItemAction } from 'constants/itemAction';
 import ItemsContainer from 'elements/emby-itemscontainer/ItemsContainer';
@@ -156,6 +159,15 @@ const ItemsView: FC = () => {
         viewType
     ]);
 
+    // The Lantern interface (beta) shows grids with its own virtualised cards; list view stays as it is
+    const hasSortName = !libraryViewSettings.SortBy.includes(ItemSortBy.Random);
+    const hasAlphabetPicker = Boolean(isAlphabetPickerSupported && isAlphabetPickerEnabled && hasSortName);
+    const isLanternGrid = layoutManager.lantern && libraryViewSettings.ViewMode !== ViewMode.ListView;
+    const refetchItems = itemsResult?.refetch;
+    const onItemsChanged = useCallback(() => {
+        void refetchItems?.();
+    }, [ refetchItems ]);
+
     const getItems = useCallback(() => {
         if (!itemsResult?.data?.Items?.length) {
             return <NoItemsMessage message={noItemsMessage ?? 'MessageNoItemsAvailable'} />;
@@ -169,6 +181,19 @@ const ItemsView: FC = () => {
                 />
             );
         }
+        if (isLanternGrid) {
+            return (
+                <LanternItemsGrid
+                    // The library hook's wider item type comes from the same API objects
+                    items={(itemsResult?.data?.Items ?? []) as BaseItemDto[]}
+                    viewType={viewType}
+                    imageType={libraryViewSettings.ImageType}
+                    collectionType={collectionType}
+                    hasAlphabetPicker={hasAlphabetPicker}
+                    onChanged={onItemsChanged}
+                />
+            );
+        }
         return (
             <Cards
                 items={itemsResult?.data?.Items ?? []}
@@ -176,6 +201,12 @@ const ItemsView: FC = () => {
             />
         );
     }, [
+        isLanternGrid,
+        hasAlphabetPicker,
+        viewType,
+        libraryViewSettings.ImageType,
+        collectionType,
+        onItemsChanged,
         libraryViewSettings.ViewMode,
         itemsResult?.data?.Items,
         getListOptions,
@@ -191,18 +222,13 @@ const ItemsView: FC = () => {
         }));
     }, [setLibraryViewSettings]);
 
-    const hasSortName = !libraryViewSettings.SortBy.includes(ItemSortBy.Random);
-
-    const itemsContainerClass = classNames(
-        'padded-left padded-right',
-        libraryViewSettings.ViewMode === ViewMode.ListView ?
-            'vertical-list' :
-            'vertical-wrap'
-    );
+    const legacyLayoutClass = libraryViewSettings.ViewMode === ViewMode.ListView ? 'vertical-list' : 'vertical-wrap';
+    // The Lantern grid lays itself out
+    const itemsContainerClass = isLanternGrid ? undefined : classNames('padded-left padded-right', legacyLayoutClass);
 
     return (
         <Box className='padded-bottom-page'>
-            {isAlphabetPickerSupported && isAlphabetPickerEnabled && hasSortName && (
+            {hasAlphabetPicker && (
                 <AlphabetPicker
                     value={libraryViewSettings.Alphabet}
                     onChange={handleAlphabetChange}

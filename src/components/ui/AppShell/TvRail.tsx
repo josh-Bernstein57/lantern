@@ -1,11 +1,12 @@
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
-import React, { type FC, type FocusEvent, type ReactNode, useCallback } from 'react';
+import React, { type FC, type FocusEvent, type KeyboardEvent, type ReactNode, useCallback, useRef } from 'react';
 
 import globalize from 'lib/globalize';
 import { MOTION, RADIUS, TV } from 'themes/lantern/tokens';
 
+import { hasModifier } from '../focus/keys';
 import { FOCUS_ITEM_ATTR, useRovingFocus } from '../focus/useRovingFocus';
 import type { NavItem } from './types';
 
@@ -65,7 +66,7 @@ interface TvRailProps {
 
 /**
  * TV navigation: an icon rail that expands over the page while it has focus. Coming into it always lands on the
- * current page. It sits in a sticky slot rather than `position: fixed` because focusManager skips elements without
+ * current page, and Right goes back to where you were on the page. It sits in a sticky slot rather than `position: fixed` because focusManager skips elements without
  * an offsetParent, and fixed elements never have one, so a fixed rail couldn't be reached with the D-pad.
  */
 const TvRail: FC<TvRailProps> = ({ items, secondaryItems, selectedId, logo, expanded, onFocusChange }) => {
@@ -76,10 +77,28 @@ const TvRail: FC<TvRailProps> = ({ items, secondaryItems, selectedId, logo, expa
         entryIndex: selectedIndex
     });
 
+    // Where focus was on the page before it came into the rail, so leaving goes back there
+    const returnTo = useRef<HTMLElement | null>(null);
+
     const onFocus = useCallback((event: FocusEvent<HTMLElement>) => {
+        const from = event.relatedTarget;
+        if (from instanceof HTMLElement && !event.currentTarget.contains(from)) returnTo.current = from;
         containerProps.onFocus(event);
         onFocusChange(true);
     }, [ containerProps, onFocusChange ]);
+
+    const onKeyDown = useCallback((event: KeyboardEvent<HTMLElement>) => {
+        const isRtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+        const leaveKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+        const target = returnTo.current;
+        // Back to the card you came from, rather than whatever happens to sit beside the rail
+        if (event.key === leaveKey && !hasModifier(event) && target?.isConnected) {
+            event.preventDefault();
+            target.focus();
+            return;
+        }
+        containerProps.onKeyDown(event);
+    }, [ containerProps ]);
 
     const onBlur = useCallback((event: FocusEvent<HTMLElement>) => {
         if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
@@ -100,7 +119,12 @@ const TvRail: FC<TvRailProps> = ({ items, secondaryItems, selectedId, logo, expa
             <Box
                 component='nav'
                 aria-label={globalize.translate('HeaderNavigation')}
+                // On TV the app's scroll manager scrolls the page to centre whatever gets focus. The rail is always
+                // on screen, so mark it as scrolling itself; otherwise the page jumps when the remote reaches it.
+                data-scroll-mode-x='custom'
+                data-scroll-mode-y='custom'
                 {...containerProps}
+                onKeyDown={onKeyDown}
                 onFocus={onFocus}
                 onBlur={onBlur}
                 sx={{

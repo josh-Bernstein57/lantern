@@ -4,7 +4,7 @@ import React, { Children, type FC, type ReactNode, useCallback } from 'react';
 import { scrollItemIntoView } from '../focus/scrollIntoView';
 import { useRovingFocus } from '../focus/useRovingFocus';
 import { useLayoutMode } from '../layout/useLayoutMode';
-import { CARD_GAP, CARD_WIDTH, type CardShape } from '../MediaCard/cardSizes';
+import { CARD_GAP, GRID_MIN_WIDTH, type CardShape } from '../MediaCard/cardSizes';
 
 export interface MediaGridProps {
     /** Shape of the cards inside, which sets the minimum column width. */
@@ -28,13 +28,13 @@ export function countColumns(grid: HTMLElement, minWidth: number, gap: number): 
 }
 
 /**
- * A wrapping grid of cards for a library or search results. Arrow keys / D-pad move by card and by row.
- * Not virtualised yet: Phase 3 adds that for libraries with thousands of items.
+ * A wrapping grid of cards for search results and other short lists. Arrow keys / D-pad move by card and by row.
+ * For whole libraries, use `VirtualMediaGrid`, which only renders the rows near the screen.
  */
 const MediaGrid: FC<MediaGridProps> = ({ shape = 'portrait', columns, 'aria-label': ariaLabel, children }) => {
     const layout = useLayoutMode();
     const gap = CARD_GAP[layout];
-    const minWidth = CARD_WIDTH[layout][shape];
+    const minWidth = GRID_MIN_WIDTH[layout][shape];
 
     const getColumns = useCallback(
         (grid: HTMLElement) => columns ?? countColumns(grid, minWidth, gap),

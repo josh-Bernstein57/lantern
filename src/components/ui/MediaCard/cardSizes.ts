@@ -18,6 +18,16 @@ export const CARD_WIDTH: Record<UiLayout, Record<CardShape, number>> = {
     tv: { portrait: 240, landscape: 400, square: 240, circle: 200 }
 };
 
+/**
+ * Narrowest a card may get in a grid, per layout. Phones fit three posters across, as before; elsewhere grids
+ * use the row widths.
+ */
+export const GRID_MIN_WIDTH: Record<UiLayout, Record<CardShape, number>> = {
+    desktop: CARD_WIDTH.desktop,
+    mobile: { portrait: 96, landscape: 160, square: 96, circle: 88 },
+    tv: CARD_WIDTH.tv
+};
+
 /** Gap between cards in px, per layout. */
 export const CARD_GAP: Record<UiLayout, number> = {
     desktop: 16,

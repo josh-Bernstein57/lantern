@@ -15,23 +15,27 @@ export interface ItemCardProps {
     shape: CardShape;
     /** Called after the item's menu changed it (marked played, favourited, deleted…), to refetch the row. */
     onChanged?: () => void;
+    /** Show an episode's own still rather than its series artwork. Defaults to the user's display setting. */
+    preferEpisodeImage?: boolean;
+    /** Where the card is, passed on to the item's page (its library's collection type, or Home). */
+    context?: string;
 }
 
 /** Sharp on high-density screens without fetching images far bigger than the card. */
 const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
 
 /** A `MediaCard` for a server item: its artwork, title, progress, link to its page and its action menu. */
-const ItemCard: FC<ItemCardProps> = ({ item, shape, onChanged }) => {
+const ItemCard: FC<ItemCardProps> = ({ item, shape, onChanged, preferEpisodeImage, context = 'home' }) => {
     const { api, user } = useApi();
     const layout = useLayoutMode();
     const width = CARD_WIDTH[layout][shape];
 
     const image = useMemo(() => getCardImage(api, item, shape, width * pixelRatio(), {
-        preferEpisodeImage: userSettings.useEpisodeImagesInNextUpAndResume()
-    }), [ api, item, shape, width ]);
+        preferEpisodeImage: preferEpisodeImage ?? userSettings.useEpisodeImagesInNextUpAndResume()
+    }), [ api, item, preferEpisodeImage, shape, width ]);
     const { title, subtitle } = getCardText(item);
     const { progress, played } = getPlayState(item);
-    const href = useMemo(() => appRouter.getRouteUrl(item, { context: 'home' }), [ item ]);
+    const href = useMemo(() => appRouter.getRouteUrl(item, { context }), [ context, item ]);
     const blurhash = userSettings.enableBlurhash() ? image?.blurhash : undefined;
 
     const onMenuClick = useCallback((anchor: HTMLElement) => {
