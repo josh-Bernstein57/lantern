@@ -157,6 +157,8 @@ const MediaRow: FC<MediaRowProps> = ({ title, seeAllHref, shape = 'portrait', gu
                         component='li'
                         sx={{
                             flex: `0 0 ${CARD_WIDTH[layout][shape] + gap}px`,
+                            // Without this, a long title would widen its card
+                            minWidth: 0,
                             paddingLeft: `${gap / 2}px`,
                             paddingRight: `${gap / 2}px`,
                             boxSizing: 'border-box',

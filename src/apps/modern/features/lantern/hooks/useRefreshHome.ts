@@ -6,8 +6,8 @@ import { playbackManager } from 'components/playback/playbackmanager';
 import { useApi } from 'hooks/useApi';
 import Events from 'utils/events';
 
-/** Queries whose results change when something is played, finished, favourited, added or deleted. */
-export const HOME_QUERY_KINDS = [ 'ResumeItems', 'NextUp', 'LatestMedia', 'LanternFavorites' ];
+/** Queries whose results change when something is played, finished, favourited, recorded, added or deleted. */
+export const HOME_QUERY_KINDS = [ 'ResumeItems', 'NextUp', 'LatestMedia', 'LanternFavorites', 'RecommendedPrograms', 'Recordings' ];
 
 /**
  * Refetches Home's rows when playback stops here, or when the server reports that the user's data or the library
@@ -30,7 +30,9 @@ export function useRefreshHome() {
         Events.on(playbackManager, 'playbackstop', refresh);
         const unsubscribe = api ? [
             api.subscribe([ OutboundWebSocketMessageType.UserDataChanged ], refresh),
-            api.subscribe([ OutboundWebSocketMessageType.LibraryChanged ], refresh)
+            api.subscribe([ OutboundWebSocketMessageType.LibraryChanged ], refresh),
+            api.subscribe([ OutboundWebSocketMessageType.TimerCreated ], refresh),
+            api.subscribe([ OutboundWebSocketMessageType.TimerCancelled ], refresh)
         ] : [];
 
         return () => {

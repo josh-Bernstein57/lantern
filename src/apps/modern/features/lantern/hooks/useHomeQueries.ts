@@ -10,6 +10,8 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { getLatestMediaQuery } from 'apps/legacy/features/libraries/api/useLatestMedia';
 import { getNextUpQuery } from 'apps/legacy/features/libraries/api/useNextUp';
 import { getResumeItemsQuery } from 'apps/legacy/features/libraries/api/useResumeItems';
+import { getRecommendedProgramsQuery } from 'apps/legacy/features/liveTv/api/useRecommendedPrograms';
+import { getRecordingsQuery } from 'apps/legacy/features/liveTv/api/useRecordings';
 import { useApi } from 'hooks/useApi';
 import * as userSettings from 'scripts/settings/userSettings';
 import { toIsoDateOnlyString } from 'utils/date';
@@ -60,6 +62,41 @@ export const useLatestRow = (parentId: string) => {
         imageTypeLimit: 1,
         enableImageTypes: IMAGE_PARAMS.enableImageTypes
     }));
+};
+
+/** Live rows refetch this often while Home is open, as programmes start and end. It also moves their progress on. */
+const LIVE_REFRESH_MS = 60 * 1000;
+
+/** What's on now. Nobody without Live TV access is asked for it. */
+export const useOnNowRow = () => {
+    const { api, user } = useApi();
+    return useQuery({
+        ...getRecommendedProgramsQuery(api, {
+            userId: user?.Id,
+            isAiring: true,
+            limit: 24,
+            fields: [ ItemFields.ChannelInfo, ItemFields.PrimaryImageAspectRatio ],
+            ...IMAGE_PARAMS
+        }),
+        enabled: !!api && !!user?.Policy?.EnableLiveTvAccess,
+        refetchInterval: LIVE_REFRESH_MS
+    });
+};
+
+/** Recordings in progress. */
+export const useActiveRecordingsRow = () => {
+    const { api, user } = useApi();
+    return useQuery({
+        ...getRecordingsQuery(api, {
+            userId: user?.Id,
+            isInProgress: true,
+            limit: 12,
+            fields: [ ItemFields.PrimaryImageAspectRatio ],
+            enableTotalRecordCount: false
+        }),
+        enabled: !!api && !!user?.Policy?.EnableLiveTvAccess,
+        refetchInterval: LIVE_REFRESH_MS
+    });
 };
 
 const getFavoritesQuery = (api: Api | undefined, userId: string | undefined) => queryOptions({

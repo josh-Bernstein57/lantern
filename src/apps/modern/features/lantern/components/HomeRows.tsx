@@ -4,14 +4,14 @@ import { MediaType } from '@jellyfin/sdk/lib/generated-client/models/media-type'
 import React, { type FC } from 'react';
 
 import { appRouter } from 'components/router/appRouter';
-import { type CardShape, MediaRow, useLayoutMode } from 'components/ui';
+import type { CardShape } from 'components/ui';
 import { useApi } from 'hooks/useApi';
 import globalize from 'lib/globalize';
 
 import { useFavoritesRow, useLatestRow, useNextUpRow, useResumeRow } from '../hooks/useHomeQueries';
 import type { LanternSection } from '../utils/homeSections';
-import { PAGE_GUTTER } from './Billboard';
-import ItemCard from './ItemCard';
+import ItemRow from './ItemRow';
+import { ActiveRecordingsRow, LiveTvRow } from './LiveTvRows';
 
 /** Libraries that don't get a "Recently added" row, as on the legacy home screen. */
 const NO_LATEST_ROW: string[] = [
@@ -35,33 +35,6 @@ export const getLatestShape = (collectionType?: string | null): CardShape => {
         default:
             return 'landscape';
     }
-};
-
-interface ItemRowProps {
-    title: string;
-    items?: BaseItemDto[] | null;
-    shape: CardShape;
-    seeAllHref?: string;
-    onChanged: () => void;
-}
-
-/** A titled row of server items. Rows with nothing in them aren't shown. */
-const ItemRow: FC<ItemRowProps> = ({ title, items, shape, seeAllHref, onChanged }) => {
-    const layout = useLayoutMode();
-    if (!items?.length) return null;
-
-    return (
-        <MediaRow
-            title={title}
-            shape={shape}
-            seeAllHref={layout === 'tv' ? undefined : seeAllHref}
-            gutter={layout === 'tv' ? undefined : PAGE_GUTTER[layout]}
-        >
-            {items.map(item => (
-                <ItemCard key={item.Id} item={item} shape={shape} onChanged={onChanged} />
-            ))}
-        </MediaRow>
-    );
 };
 
 interface RowProps {
@@ -160,9 +133,11 @@ const HomeRows: FC<HomeRowsProps> = ({ sections, views, onChanged }) => {
                                 ))}
                             </React.Fragment>
                         );
+                    case 'livetv':
+                        return <LiveTvRow key={section} onChanged={onChanged} />;
+                    case 'activerecordings':
+                        return <ActiveRecordingsRow key={section} onChanged={onChanged} />;
                     default:
-                        // Live TV and recordings come in a later slice of Phase 3; until then they use the
-                        // legacy home screen (turn the Lantern interface off)
                         return null;
                 }
             })}

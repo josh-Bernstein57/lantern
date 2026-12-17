@@ -1,14 +1,20 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
-import React, { type FC, useCallback, useMemo } from 'react';
+import type { UserItemDataDto } from '@jellyfin/sdk/lib/generated-client/models/user-item-data-dto';
+import LiveTvRounded from '@mui/icons-material/LiveTvRounded';
+import React, { type FC, useCallback, useMemo, useState } from 'react';
 
 import itemContextMenu from 'components/itemContextMenu';
 import { appRouter } from 'components/router/appRouter';
-import { CARD_WIDTH, type CardShape, MediaCard, useLayoutMode } from 'components/ui';
+import { CARD_WIDTH, type CardShape, HoverPreview, MediaCard, useLayoutMode } from 'components/ui';
 import { useApi } from 'hooks/useApi';
+import globalize from 'lib/globalize';
 import * as userSettings from 'scripts/settings/userSettings';
 
 import { getCardImage } from '../utils/itemImage';
 import { getCardText, getPlayState } from '../utils/itemText';
+import { getAiredPercent, isRecordingNow } from '../utils/liveTv';
+import { hasPreview } from '../utils/preview';
+import ItemPreview from './ItemPreview';
 
 export interface ItemCardProps {
     item: BaseItemDto;
@@ -19,22 +25,43 @@ export interface ItemCardProps {
     preferEpisodeImage?: boolean;
     /** Where the card is, passed on to the item's page (its library's collection type, or Home). */
     context?: string;
+    /** It's being recorded now. Worked out from the item when left out. */
+    isRecording?: boolean;
+    /** The time that live programmes' progress is shown for. Defaults to now. */
+    now?: number;
 }
 
 /** Sharp on high-density screens without fetching images far bigger than the card. */
 const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
 
-/** A `MediaCard` for a server item: its artwork, title, progress, link to its page and its action menu. */
-const ItemCard: FC<ItemCardProps> = ({ item, shape, onChanged, preferEpisodeImage, context = 'home' }) => {
+/**
+ * A `MediaCard` for a server item: its artwork, title, progress, link to its page and its action menu. On desktop,
+ * resting the mouse on something to watch grows it into a preview with quick actions.
+ */
+const ItemCard: FC<ItemCardProps> = ({
+    item: listItem, shape, onChanged, preferEpisodeImage, context = 'home', isRecording, now
+}) => {
     const { api, user } = useApi();
     const layout = useLayoutMode();
     const width = CARD_WIDTH[layout][shape];
+
+    // A change made in the preview shows at once, until the list has been refetched
+    const [ changed, setChanged ] = useState<{ item: BaseItemDto; userData: UserItemDataDto }>();
+    const item = useMemo(() => (
+        changed?.item === listItem ? { ...listItem, UserData: changed.userData } : listItem
+    ), [ changed, listItem ]);
+    const onUserDataChange = useCallback((userData: UserItemDataDto) => {
+        setChanged({ item: listItem, userData });
+    }, [ listItem ]);
 
     const image = useMemo(() => getCardImage(api, item, shape, width * pixelRatio(), {
         preferEpisodeImage: preferEpisodeImage ?? userSettings.useEpisodeImagesInNextUpAndResume()
     }), [ api, item, preferEpisodeImage, shape, width ]);
     const { title, subtitle } = getCardText(item);
-    const { progress, played } = getPlayState(item);
+    const { progress: watched, played } = getPlayState(item);
+    const aired = getAiredPercent(item, now);
+    const progress = aired ?? watched;
+    const progressLabel = aired === undefined ? undefined : globalize.translate('LanternPercentAired', Math.round(aired));
     const href = useMemo(() => appRouter.getRouteUrl(item, { context }), [ context, item ]);
     const blurhash = userSettings.enableBlurhash() ? image?.blurhash : undefined;
 
@@ -56,7 +83,20 @@ const ItemCard: FC<ItemCardProps> = ({ item, shape, onChanged, preferEpisodeImag
             .catch(() => { /* no-op */ });
     }, [ item, onChanged, user ]);
 
-    return (
+    const renderPreview = useCallback((close: () => void) => (
+        <ItemPreview
+            item={item}
+            href={href}
+            progress={progress}
+            progressLabel={progressLabel}
+            onUserDataChange={onUserDataChange}
+            onChanged={onChanged}
+            onMenuClick={onMenuClick}
+            close={close}
+        />
+    ), [ href, item, onChanged, onMenuClick, onUserDataChange, progress, progressLabel ]);
+
+    const card = (
         <MediaCard
             title={title}
             subtitle={subtitle}
@@ -64,11 +104,17 @@ const ItemCard: FC<ItemCardProps> = ({ item, shape, onChanged, preferEpisodeImag
             imageUrl={image?.url}
             blurhash={blurhash}
             progress={progress}
+            progressLabel={progressLabel}
             played={played}
+            isRecording={isRecording ?? isRecordingNow(item, now)}
             href={href}
             onMenuClick={onMenuClick}
+            fallbackIcon={item.Type === 'Program' ? <LiveTvRounded /> : undefined}
         />
     );
+
+    if (layout !== 'desktop' || !hasPreview(item)) return card;
+    return <HoverPreview label={title} renderPreview={renderPreview}>{card}</HoverPreview>;
 };
 
 export default ItemCard;

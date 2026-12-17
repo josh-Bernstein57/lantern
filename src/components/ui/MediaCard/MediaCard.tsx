@@ -26,7 +26,11 @@ export interface MediaCardProps {
     shape?: CardShape;
     /** Percent watched (0–100). A bar shows while it's between 0 and 100. */
     progress?: number;
+    /** Describes the bar to screen readers when it isn't percent watched, such as how far through a live programme is. */
+    progressLabel?: string;
     played?: boolean;
+    /** Marks something being recorded now with a red dot. */
+    isRecording?: boolean;
     href?: string;
     onClick?: (event: MouseEvent<HTMLElement>) => void;
     /**
@@ -55,7 +59,9 @@ const MediaCard: FC<MediaCardProps> = ({
     blurhash,
     shape = 'portrait',
     progress,
+    progressLabel,
     played = false,
+    isRecording = false,
     href,
     onClick,
     onMenuClick,
@@ -192,11 +198,30 @@ const MediaCard: FC<MediaCardProps> = ({
                             <CheckRounded fontSize='small' />
                         </Box>
                     )}
+                    {isRecording && (
+                        <Box
+                            role='img'
+                            aria-label={globalize.translate('LanternRecordingNow')}
+                            sx={{
+                                position: 'absolute',
+                                top: 8,
+                                left: 8,
+                                width: 14,
+                                height: 14,
+                                borderRadius: '50%',
+                                bgcolor: 'error.main',
+                                // Keeps the dot visible on red or busy artwork
+                                border: '2px solid #fff',
+                                boxShadow: 2,
+                                [TV_SELECTOR]: { top: 12, left: 12, width: 22, height: 22 }
+                            }}
+                        />
+                    )}
                     {showProgress && (
                         <LinearProgress
                             variant='determinate'
                             value={progress}
-                            aria-label={globalize.translate('LanternPercentWatched', Math.round(progress))}
+                            aria-label={progressLabel ?? globalize.translate('LanternPercentWatched', Math.round(progress))}
                             sx={{
                                 position: 'absolute',
                                 left: 0,

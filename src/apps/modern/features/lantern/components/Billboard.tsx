@@ -7,16 +7,15 @@ import Typography from '@mui/material/Typography';
 import React, { type FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import focusManager from 'components/focusManager';
-import { playbackManager } from 'components/playback/playbackmanager';
 import { appRouter } from 'components/router/appRouter';
 import { useLayoutMode } from 'components/ui';
 import { useApi } from 'hooks/useApi';
 import globalize from 'lib/globalize';
-import { getDisplayDuration } from 'scripts/datetime';
 import { DARK, LIGHT, MOTION, TV } from 'themes/lantern/tokens';
 
 import { getBackdropImage, getLogoImage } from '../utils/itemImage';
-import { getYears } from '../utils/itemText';
+import { getMetaLine } from '../utils/itemText';
+import { isResumable, playItem } from '../utils/playItem';
 
 /** Space between the screen edge and the billboard's text, matching the rows below. */
 export const PAGE_GUTTER = { desktop: '4vw', mobile: '16px', tv: TV.safeAreaX } as const;
@@ -45,13 +44,6 @@ const easedFade = (hex: string) => 'linear-gradient(to bottom, ' + [
     [ 0, 0 ], [ 0.1, 20 ], [ 0.3, 45 ], [ 0.6, 70 ], [ 0.85, 88 ], [ 1, 100 ]
 ].map(([ alpha, stop ]) => `${withAlpha(hex, alpha)} ${stop}%`).join(', ') + ')';
 
-const getMetaLine = (item: BaseItemDto) => [
-    getYears(item),
-    item.OfficialRating,
-    item.Type === 'Movie' && item.RunTimeTicks ? getDisplayDuration(item.RunTimeTicks) : undefined,
-    item.Genres?.slice(0, 3).join(', ')
-].filter(Boolean).join('  ·  ');
-
 interface BillboardProps {
     item: BaseItemDto;
 }
@@ -70,7 +62,6 @@ const Billboard: FC<BillboardProps> = ({ item }) => {
     const backdrop = useMemo(() => getBackdropImage(api, item, Math.min(window.screen.width * (window.devicePixelRatio || 1), 1920)), [ api, item ]);
     const logo = useMemo(() => getLogoImage(api, item, 800), [ api, item ]);
     const detailsHref = useMemo(() => appRouter.getRouteUrl(item), [ item ]);
-    const resumeTicks = item.UserData?.PlaybackPositionTicks || 0;
     const meta = getMetaLine(item);
     const playRef = useRef<HTMLButtonElement>(null);
 
@@ -79,14 +70,7 @@ const Billboard: FC<BillboardProps> = ({ item }) => {
         if (layout === 'tv' && playRef.current) focusManager.focus(playRef.current);
     }, [ layout ]);
 
-    const onPlay = useCallback(() => {
-        playbackManager.play({
-            items: [ item ],
-            startPositionTicks: item.Type === 'Movie' ? resumeTicks : undefined
-        }).catch((err: unknown) => {
-            console.error('[Billboard] failed to play', err);
-        });
-    }, [ item, resumeTicks ]);
+    const onPlay = useCallback(() => playItem(item), [ item ]);
 
     const onLoad = useCallback(() => setIsLoaded(true), []);
     const onLogoError = useCallback(() => setLogoFailed(true), []);
@@ -220,7 +204,7 @@ const Billboard: FC<BillboardProps> = ({ item }) => {
                             '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.8)' }
                         }}
                     >
-                        {globalize.translate(item.Type === 'Movie' && resumeTicks ? 'ButtonResume' : 'Play')}
+                        {globalize.translate(isResumable(item) ? 'ButtonResume' : 'Play')}
                     </Button>
                     <Button
                         variant='contained'

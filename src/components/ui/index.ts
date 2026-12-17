@@ -9,3 +9,4 @@ export { default as MediaGrid, type MediaGridProps } from './MediaGrid/MediaGrid
 export { default as MediaRow, type MediaRowProps } from './MediaRow/MediaRow';
 export { default as VirtualMediaGrid, type VirtualMediaGridProps } from './MediaGrid/VirtualMediaGrid';
 export { default as Sheet, type SheetProps } from './Sheet/Sheet';
+export { default as HoverPreview, type HoverPreviewProps } from './HoverPreview/HoverPreview';

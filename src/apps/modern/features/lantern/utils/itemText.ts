@@ -1,5 +1,9 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
 
+import { getDisplayDuration } from 'scripts/datetime';
+
+import { getAirTime } from './liveTv';
+
 /** "S2 · E5", or just "E5" for specials and shows without seasons. */
 export function getEpisodeNumber(item: BaseItemDto) {
     const parts: string[] = [];
@@ -17,9 +21,22 @@ export function getYears(item: BaseItemDto) {
     return end && end !== item.ProductionYear ? `${start}–${end}` : start;
 }
 
+/** The facts line for a title: years, age rating, length and genres, or the time and channel of a programme. */
+export function getMetaLine(item: BaseItemDto) {
+    const hasLength = item.Type === 'Movie' || item.Type === 'Episode' || item.Type === 'Video';
+    return [
+        item.Type === 'Program' ? getAirTime(item) : getYears(item),
+        item.Type === 'Program' ? item.ChannelName : undefined,
+        item.OfficialRating,
+        hasLength && item.RunTimeTicks ? getDisplayDuration(item.RunTimeTicks) : undefined,
+        item.Genres?.slice(0, 3).join(', ')
+    ].filter(Boolean).join('  ·  ');
+}
+
 /**
  * The two lines under a card. Episodes lead with the show, the way people look for them, and put the episode
- * number and name second; music leads with the album or track and puts the artist second.
+ * number and name second; music leads with the album or track and puts the artist second; programmes say when
+ * they're on and where.
  */
 export function getCardText(item: BaseItemDto) {
     const name = item.Name ?? '';
@@ -35,6 +52,8 @@ export function getCardText(item: BaseItemDto) {
         case 'Audio':
         case 'MusicAlbum':
             return { title: name, subtitle: item.AlbumArtist ?? item.Artists?.[0] ?? undefined };
+        case 'Program':
+            return { title: name, subtitle: [ getAirTime(item), item.ChannelName ].filter(Boolean).join(' · ') || undefined };
         case 'CollectionFolder':
         case 'UserView':
             return { title: name, subtitle: undefined };

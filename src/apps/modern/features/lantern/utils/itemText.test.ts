@@ -1,6 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { getCardText, getEpisodeNumber, getPlayState, getYears } from './itemText';
+import { getCardText, getEpisodeNumber, getMetaLine, getPlayState, getYears } from './itemText';
+
+vi.mock('scripts/datetime', () => ({
+    getDisplayDuration: () => '1h 32m',
+    getDisplayTime: () => '20:00',
+    toLocaleDateString: () => 'Fri'
+}));
+
+describe('getMetaLine', () => {
+    it('lists the facts an item has, with a length for single titles only', () => {
+        expect(getMetaLine({
+            Type: 'Movie', ProductionYear: 1943, OfficialRating: 'PG', RunTimeTicks: 1, Genres: [ 'War', 'Drama', 'Action', 'Epic' ]
+        })).toBe('1943  ·  PG  ·  1h 32m  ·  War, Drama, Action');
+        expect(getMetaLine({ Type: 'Series', ProductionYear: 2020, RunTimeTicks: 1 })).toBe('2020');
+        expect(getMetaLine({ Type: 'Movie' })).toBe('');
+    });
+});
 
 describe('getCardText', () => {
     it('leads an episode with its show, then the number and name', () => {
