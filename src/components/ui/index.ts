@@ -1,5 +1,5 @@
 // Lantern component library (design plan §5). Each component supports desktop, mobile and TV layouts.
-export { default as AppShell, type AppShellProps, type NavItem } from './AppShell/AppShell';
+export { default as AppShell, BOTTOM_NAV_HEIGHT, type AppShellProps, type NavItem } from './AppShell/AppShell';
 export { FOCUS_ITEM_ATTR, useRovingFocus, type RovingFocusOptions } from './focus/useRovingFocus';
 export { isBackKey } from './focus/keys';
 export { getLayoutMode, useLayoutMode, type UiLayout } from './layout/useLayoutMode';

@@ -20,6 +20,7 @@ import { AppShell, type NavItem, useLayoutMode } from 'components/ui';
 import { useUserViews } from 'hooks/api/useUserViews';
 import globalize from 'lib/globalize';
 
+import NowPlayingBar from '../player/NowPlayingBar';
 import { getCurrentNavId, MY_LIST_HREF, NavId } from '../utils/navigation';
 
 /** Libraries in the mobile tab bar, beside Home, Search and My List (five tabs at most). */
@@ -116,6 +117,7 @@ const LanternShell: FC<PropsWithChildren> = ({ children }) => {
             topBarOverContent={isHome}
         >
             {children}
+            <NowPlayingBar />
         </AppShell>
     );
 };

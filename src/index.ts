@@ -23,6 +23,7 @@ import getServerAddress from '@/lib/jellyfin-apiclient/utils/getServerAddress';
 import { initialize as initializeAutoCast } from '@/scripts/autocast';
 import browser from '@/scripts/browser';
 import keyboardNavigation from '@/scripts/keyboardNavigation';
+import appSettings from '@/scripts/settings/appSettings';
 import { getPlugins } from '@/scripts/settings/webSettings';
 import taskButton from '@/scripts/taskbutton';
 import { pageClassOn, serverAddress } from '@/utils/dashboard';
@@ -189,7 +190,8 @@ async function loadPlugins() {
 }
 
 async function loadPlatformFeatures() {
-    if (!browser.tv && !browser.xboxOne && !browser.ps4) {
+    // Lantern (beta) has its own mini-player; switching the flag reloads the app, so this is decided once
+    if (!browser.tv && !browser.xboxOne && !browser.ps4 && !appSettings.lanternInterface()) {
         await import('@/components/nowPlayingBar/nowPlayingBar');
     }
 
