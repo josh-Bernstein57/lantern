@@ -26,7 +26,7 @@ import { useApi } from 'hooks/useApi';
 import { getItemQuery } from 'hooks/useItem';
 import globalize from 'lib/globalize';
 
-import type { TrackChoice } from '../../utils/details';
+import { isMusicPage, type TrackChoice } from '../../utils/details';
 import { getEpisodeNumber } from '../../utils/itemText';
 import { isResumable } from '../../utils/playItem';
 
@@ -180,7 +180,8 @@ const DetailsActions: FC<DetailsActionsProps> = ({
             record: false,
             deleteItem: menuItem.CanDelete === true,
             shuffle: false,
-            instantMix: false,
+            // An album or artist: a mix of music like it
+            instantMix: isMusicPage(item),
             share: true
         })
             .then((result: { updated?: boolean; deleted?: boolean }) => {

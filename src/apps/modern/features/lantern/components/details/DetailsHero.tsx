@@ -6,7 +6,7 @@ import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
-import React, { type FC, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { type FC, type ReactNode, useCallback, useMemo, useState } from 'react';
 
 import { appRouter } from 'components/router/appRouter';
 import { useLayoutMode } from 'components/ui';
@@ -19,31 +19,12 @@ import { getBackdropImage, getLogoImage } from '../../utils/itemImage';
 import { getEpisodeNumber, getYears } from '../../utils/itemText';
 import { isResumable } from '../../utils/playItem';
 import { easedFade, fill, PAGE_GUTTER } from '../Billboard';
+import { scrollToTop, useTvOpensAtTop } from './tvScroll';
 
 const HEIGHT = {
     desktop: { height: '56.25vw', maxHeight: '86vh', minHeight: 520 },
     tv: { height: `calc(78vh + ${TV.safeAreaY})`, marginTop: `-${TV.safeAreaY}` }
 } as const;
-
-const scrollToTop = () => window.scrollTo(0, 0);
-
-/**
- * On TV, coming Back to a details page puts focus on Play, so the page must open at the top. The browser would
- * scroll back to where the page was left, leaving the focused button off screen: this page's history entry opts out.
- */
-function useTvOpensAtTop(isTv: boolean) {
-    useEffect(() => {
-        // Older TV browsers lack it; then they keep their usual behaviour
-        const history: { scrollRestoration?: string } = window.history;
-        if (!isTv || !history.scrollRestoration) return;
-        const previous = history.scrollRestoration;
-        history.scrollRestoration = 'manual';
-        // By the time this runs the next page's entry is current, so this entry keeps 'manual'
-        return () => {
-            history.scrollRestoration = previous;
-        };
-    }, [ isTv ]);
-}
 
 /** Ten-millionths of a second, the server's unit for times. */
 const TICKS_PER_MS = 10000;
@@ -85,7 +66,7 @@ const Badge: FC<{ children: ReactNode }> = ({ children }) => (
 );
 
 /** Years, age rating, length, ratings, picture and sound, and (except on a phone) when it would end. */
-const FactsLine: FC<{ item: BaseItemDto; badges: string[]; extra?: string[] }> = ({ item, badges, extra = [] }) => {
+export const FactsLine: FC<{ item: BaseItemDto; badges: string[]; extra?: string[] }> = ({ item, badges, extra = [] }) => {
     const layout = useLayoutMode();
     const facts = getDetailsFacts(item);
     return (

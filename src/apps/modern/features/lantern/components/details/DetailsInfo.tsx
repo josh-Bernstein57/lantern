@@ -23,6 +23,7 @@ const OVERVIEW_LINES = 4;
 function getContext(item: BaseItemDto) {
     if (item.Type === 'Movie') return 'movies';
     if (item.Type === 'Episode' || item.Type === 'Series') return 'tvshows';
+    if (item.Type === 'MusicAlbum' || item.Type === 'MusicArtist') return 'music';
     return undefined;
 }
 
@@ -94,7 +95,8 @@ const DetailsInfo: FC<{ item: BaseItemDto }> = ({ item }) => {
                 fontSize: layout === 'tv' ? '1.15rem' : undefined
             }}
         >
-            <Box sx={{ flex: '2 1 0', minWidth: 0, mr: isMobile ? 0 : '48px', mb: isMobile ? '16px' : 0, maxWidth: 820 }}>
+            {/* With no words to read, the credits take the left instead of sitting alone on the right */}
+            {(tagline || item.Overview) && <Box sx={{ flex: '2 1 0', minWidth: 0, mr: isMobile ? 0 : '48px', mb: isMobile ? '16px' : 0, maxWidth: 820 }}>
                 {tagline && (
                     <Typography variant='h4' component='p' sx={{ fontWeight: 700, mb: '8px' }}>{tagline}</Typography>
                 )}
@@ -121,7 +123,7 @@ const DetailsInfo: FC<{ item: BaseItemDto }> = ({ item }) => {
                         {globalize.translate(isExpanded ? 'ShowLess' : 'ShowMore')}
                     </Button>
                 )}
-            </Box>
+            </Box>}
 
             <Box sx={{ flex: '1 1 0', minWidth: 0 }}>
                 <FactLinks label={globalize.translate('LanternCast')} type='Person' items={credits.cast.slice(0, CAST_NAMED)} item={item} />

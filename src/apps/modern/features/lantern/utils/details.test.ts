@@ -1,17 +1,21 @@
 import type { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/models/media-source-info';
 import { describe, expect, it } from 'vitest';
 
-import { getCredits, getDefaultChoice, getMediaBadges, getTracks, hasLanternDetails, isShowPage, pickSeason } from './details';
+import {
+    getCredits, getDefaultChoice, getMediaBadges, getTracks, hasLanternDetails, isMusicPage, isShowPage, pickSeason
+} from './details';
 
 const source = (streams: object[], extra: object = {}) => ({ Id: 's1', MediaStreams: streams, ...extra }) as MediaSourceInfo;
 
 describe('hasLanternDetails', () => {
-    it('covers films, episodes, shows and seasons, and leaves the rest to the existing page for now', () => {
+    it('covers films, episodes, shows, seasons, albums and artists, and leaves the rest to the existing page for now', () => {
         expect(hasLanternDetails({ Type: 'Movie' })).toBe(true);
         expect(hasLanternDetails({ Type: 'Episode' })).toBe(true);
         expect(hasLanternDetails({ Type: 'Series' })).toBe(true);
         expect(hasLanternDetails({ Type: 'Season' })).toBe(true);
-        expect(hasLanternDetails({ Type: 'MusicAlbum' })).toBe(false);
+        expect(hasLanternDetails({ Type: 'MusicAlbum' })).toBe(true);
+        expect(hasLanternDetails({ Type: 'MusicArtist' })).toBe(true);
+        expect(hasLanternDetails({ Type: 'Person' })).toBe(false);
         expect(hasLanternDetails({ Type: 'Person' })).toBe(false);
         expect(hasLanternDetails({})).toBe(false);
     });
@@ -114,5 +118,13 @@ describe('pickSeason', () => {
         expect(pickSeason(seasons)?.Id).toBe('s1');
         expect(pickSeason([ seasons[0] ])?.Id).toBe('specials');
         expect(pickSeason([])).toBeUndefined();
+    });
+});
+
+describe('isMusicPage', () => {
+    it('is the music page for albums and artists', () => {
+        expect(isMusicPage({ Type: 'MusicAlbum' })).toBe(true);
+        expect(isMusicPage({ Type: 'MusicArtist' })).toBe(true);
+        expect(isMusicPage({ Type: 'Audio' })).toBe(false);
     });
 });

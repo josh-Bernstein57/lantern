@@ -1,6 +1,8 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models/base-item-kind';
 import { ItemFields } from '@jellyfin/sdk/lib/generated-client/models/item-fields';
+import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by';
+import { SortOrder } from '@jellyfin/sdk/lib/generated-client/models/sort-order';
 import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket';
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
 import { getShowApi } from '@jellyfin/sdk/lib/utils/api/show-api';
@@ -12,7 +14,10 @@ import { useApi } from 'hooks/useApi';
 import Events from 'utils/events';
 
 /** Lists on an item's page, refetched with the item when the user's data changes. */
-const DETAILS_QUERY_KINDS = [ 'Items', 'LanternSimilar', 'LanternEpisodes', 'LanternSeasons', 'LanternNextUp', 'LanternExtras' ];
+const DETAILS_QUERY_KINDS = [
+    'Items', 'LanternSimilar', 'LanternEpisodes', 'LanternSeasons', 'LanternNextUp', 'LanternExtras', 'LanternTracks',
+    'LanternArtistAlbums'
+];
 
 const ROW_LIMIT = 16;
 
@@ -81,6 +86,46 @@ export const useNextEpisode = (seriesId?: string | null) => {
             enableTotalRecordCount: false
         }, { signal })).data.Items?.[0] ?? null,
         enabled: !!api && !!user?.Id && !!seriesId
+    });
+};
+
+/** An album's tracks, in disc and track order. */
+export const useAlbumTracks = (albumId?: string | null) => {
+    const { api, user } = useApi();
+    return useQuery({
+        queryKey: [ 'User', user?.Id, 'LanternTracks', albumId ],
+        queryFn: async ({ signal }) => (await getLibraryApi(api!).getItems({
+            userId: user!.Id,
+            parentId: albumId!,
+            includeItemTypes: [ BaseItemKind.Audio ],
+            recursive: true,
+            sortBy: [ ItemSortBy.ParentIndexNumber, ItemSortBy.IndexNumber, ItemSortBy.SortName ]
+        }, { signal })).data.Items ?? [],
+        enabled: !!api && !!user?.Id && !!albumId
+    });
+};
+
+/**
+ * An artist's albums, newest first: their own (`albumArtistIds`), or those they only appear on
+ * (`contributingArtistIds`, less their own).
+ */
+export const useArtistAlbums = (artistId?: string | null, kind: 'own' | 'appearsOn' = 'own') => {
+    const { api, user } = useApi();
+    return useQuery({
+        queryKey: [ 'User', user?.Id, 'LanternArtistAlbums', artistId, kind ],
+        queryFn: async ({ signal }) => {
+            const items = (await getLibraryApi(api!).getItems({
+                userId: user!.Id,
+                ...(kind === 'own' ? { albumArtistIds: [ artistId! ] } : { contributingArtistIds: [ artistId! ] }),
+                includeItemTypes: [ BaseItemKind.MusicAlbum ],
+                recursive: true,
+                sortBy: [ ItemSortBy.ProductionYear, ItemSortBy.PremiereDate, ItemSortBy.SortName ],
+                sortOrder: [ SortOrder.Descending, SortOrder.Descending, SortOrder.Ascending ],
+                fields: [ ItemFields.PrimaryImageAspectRatio ]
+            }, { signal })).data.Items ?? [];
+            return kind === 'own' ? items : items.filter(album => !album.AlbumArtists?.some(artist => artist.Id === artistId));
+        },
+        enabled: !!api && !!user?.Id && !!artistId
     });
 };
 

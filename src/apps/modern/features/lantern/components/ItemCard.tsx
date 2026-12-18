@@ -1,6 +1,8 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
 import type { UserItemDataDto } from '@jellyfin/sdk/lib/generated-client/models/user-item-data-dto';
 import LiveTvRounded from '@mui/icons-material/LiveTvRounded';
+import MusicNoteRounded from '@mui/icons-material/MusicNoteRounded';
+import PersonRounded from '@mui/icons-material/PersonRounded';
 import React, { type FC, useCallback, useMemo, useState } from 'react';
 
 import itemContextMenu from 'components/itemContextMenu';
@@ -40,6 +42,24 @@ const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
  * A `MediaCard` for a server item: its artwork, title, progress, link to its page and its action menu. On desktop,
  * resting the mouse on something to watch grows it into a preview with quick actions.
  */
+/** What a card shows with no artwork: a film unless it's TV, music or a person. */
+function getFallbackIcon(item: BaseItemDto) {
+    switch (item.Type) {
+        case 'Program':
+        case 'TvChannel':
+            return <LiveTvRounded />;
+        case 'MusicAlbum':
+        case 'Audio':
+        case 'Playlist':
+            return <MusicNoteRounded />;
+        case 'MusicArtist':
+        case 'Person':
+            return <PersonRounded />;
+        default:
+            return undefined;
+    }
+}
+
 const ItemCard: FC<ItemCardProps> = ({
     item: listItem, shape, onChanged, preferEpisodeImage, context = 'home', isRecording, now, isInShow = false
 }) => {
@@ -111,7 +131,7 @@ const ItemCard: FC<ItemCardProps> = ({
             isRecording={isRecording ?? isRecordingNow(item, now)}
             href={href}
             onMenuClick={onMenuClick}
-            fallbackIcon={item.Type === 'Program' ? <LiveTvRounded /> : undefined}
+            fallbackIcon={getFallbackIcon(item)}
         />
     );
 

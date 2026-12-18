@@ -6,8 +6,13 @@ import type { MediaStream } from '@jellyfin/sdk/lib/generated-client/models/medi
 /** Kinds of item with a Lantern page so far. Everything else keeps the existing page until its own slice. */
 const LANTERN_PAGES: string[] = [
     BaseItemKind.Movie, BaseItemKind.Episode, BaseItemKind.Video, BaseItemKind.MusicVideo, BaseItemKind.Trailer,
-    BaseItemKind.Series, BaseItemKind.Season
+    BaseItemKind.Series, BaseItemKind.Season, BaseItemKind.MusicAlbum, BaseItemKind.MusicArtist
 ];
+
+/** Albums and artists get the music page. */
+export function isMusicPage(item: BaseItemDto) {
+    return item.Type === BaseItemKind.MusicAlbum || item.Type === BaseItemKind.MusicArtist;
+}
 
 /** Shows and seasons share one page: a season opens its show with that season picked. */
 export function isShowPage(item: BaseItemDto) {
