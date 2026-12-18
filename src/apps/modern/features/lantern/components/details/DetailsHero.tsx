@@ -6,7 +6,7 @@ import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
-import React, { type FC, type ReactNode, useCallback, useMemo, useState } from 'react';
+import React, { type FC, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { appRouter } from 'components/router/appRouter';
 import { useLayoutMode } from 'components/ui';
@@ -27,12 +27,31 @@ const HEIGHT = {
 
 const scrollToTop = () => window.scrollTo(0, 0);
 
+/**
+ * On TV, coming Back to a details page puts focus on Play, so the page must open at the top. The browser would
+ * scroll back to where the page was left, leaving the focused button off screen: this page's history entry opts out.
+ */
+function useTvOpensAtTop(isTv: boolean) {
+    useEffect(() => {
+        // Older TV browsers lack it; then they keep their usual behaviour
+        const history: { scrollRestoration?: string } = window.history;
+        if (!isTv || !history.scrollRestoration) return;
+        const previous = history.scrollRestoration;
+        history.scrollRestoration = 'manual';
+        // By the time this runs the next page's entry is current, so this entry keeps 'manual'
+        return () => {
+            history.scrollRestoration = previous;
+        };
+    }, [ isTv ]);
+}
+
 /** Ten-millionths of a second, the server's unit for times. */
 const TICKS_PER_MS = 10000;
 
 /** "2019 · 12 · 2h 4m · ★ 7.8 · 93% · Ends at 22:41": years, age rating, length, ratings and when it would end. */
 export function getDetailsFacts(item: BaseItemDto, now = Date.now()) {
-    const runTime = item.RunTimeTicks ?? 0;
+    // A show's run time is a typical episode's: not worth saying, and nothing to end
+    const runTime = item.IsFolder ? 0 : item.RunTimeTicks ?? 0;
     const remaining = runTime - (isResumable(item) ? item.UserData?.PlaybackPositionTicks ?? 0 : 0);
     return {
         years: getYears(item),
@@ -66,7 +85,7 @@ const Badge: FC<{ children: ReactNode }> = ({ children }) => (
 );
 
 /** Years, age rating, length, ratings, picture and sound, and (except on a phone) when it would end. */
-const FactsLine: FC<{ item: BaseItemDto; badges: string[] }> = ({ item, badges }) => {
+const FactsLine: FC<{ item: BaseItemDto; badges: string[]; extra?: string[] }> = ({ item, badges, extra = [] }) => {
     const layout = useLayoutMode();
     const facts = getDetailsFacts(item);
     return (
@@ -94,6 +113,7 @@ const FactsLine: FC<{ item: BaseItemDto; badges: string[] }> = ({ item, badges }
                 </Fact>
             )}
             {facts.critics && <Fact label={`${globalize.translate('CriticRating')}: ${facts.critics}`}>🍅 {facts.critics}</Fact>}
+            {extra.map(fact => <Fact key={fact}>{fact}</Fact>)}
             {badges.map(badge => <Badge key={badge}>{badge}</Badge>)}
             {layout !== 'mobile' && facts.endsAt && <Fact>{facts.endsAt}</Fact>}
         </Box>
@@ -143,6 +163,10 @@ interface DetailsHeroProps {
     item: BaseItemDto;
     /** 4K, HDR, 5.1… for the version and audio picked. */
     badges: string[];
+    /** More facts after the ratings, such as a show's number of seasons. */
+    extraFacts?: string[];
+    /** Whose progress to show: a show's next episode. Defaults to the item. */
+    progressItem?: BaseItemDto | null;
     /** The buttons, and the version/track pickers under them. */
     children: ReactNode;
 }
@@ -151,9 +175,10 @@ interface DetailsHeroProps {
  * The top of an item's page: its artwork full-bleed, the logo or name, an episode's show and number, the facts
  * line, progress and the buttons. On a phone the artwork sits above the text instead of behind it.
  */
-const DetailsHero: FC<DetailsHeroProps> = ({ item, badges, children }) => {
+const DetailsHero: FC<DetailsHeroProps> = ({ item, badges, extraFacts, progressItem, children }) => {
     const { api } = useApi();
     const layout = useLayoutMode();
+    useTvOpensAtTop(layout === 'tv');
     const isMobile = layout === 'mobile';
     const [ isLoaded, setIsLoaded ] = useState(false);
 
@@ -162,8 +187,9 @@ const DetailsHero: FC<DetailsHeroProps> = ({ item, badges, children }) => {
     const seriesHref = useMemo(() => (isEpisode && item.SeriesId ? appRouter.getRouteUrl({
         Id: item.SeriesId, Name: item.SeriesName, Type: 'Series', IsFolder: true, ServerId: item.ServerId
     }) : undefined), [ isEpisode, item ]);
-    const progress = isResumable(item) ? item.UserData?.PlayedPercentage ?? 0 : 0;
-    const remainingTicks = (item.RunTimeTicks ?? 0) - (item.UserData?.PlaybackPositionTicks ?? 0);
+    const watching = progressItem ?? item;
+    const progress = isResumable(watching) ? watching.UserData?.PlayedPercentage ?? 0 : 0;
+    const remainingTicks = (watching.RunTimeTicks ?? 0) - (watching.UserData?.PlaybackPositionTicks ?? 0);
 
     const onLoad = useCallback(() => setIsLoaded(true), []);
     const onBack = useCallback(() => {
@@ -186,7 +212,7 @@ const DetailsHero: FC<DetailsHeroProps> = ({ item, badges, children }) => {
                 </Typography>
             )}
 
-            <FactsLine item={item} badges={badges} />
+            <FactsLine item={item} badges={badges} extra={extraFacts} />
 
             {progress > 0 && (
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: '16px', maxWidth: 420 }}>

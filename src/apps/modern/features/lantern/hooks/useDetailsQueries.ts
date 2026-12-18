@@ -4,7 +4,7 @@ import { ItemFields } from '@jellyfin/sdk/lib/generated-client/models/item-field
 import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket';
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
 import { getShowApi } from '@jellyfin/sdk/lib/utils/api/show-api';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 
 import { playbackManager } from 'components/playback/playbackmanager';
@@ -12,7 +12,7 @@ import { useApi } from 'hooks/useApi';
 import Events from 'utils/events';
 
 /** Lists on an item's page, refetched with the item when the user's data changes. */
-const DETAILS_QUERY_KINDS = [ 'Items', 'LanternSimilar', 'LanternSeasonEpisodes', 'LanternExtras' ];
+const DETAILS_QUERY_KINDS = [ 'Items', 'LanternSimilar', 'LanternEpisodes', 'LanternSeasons', 'LanternNextUp', 'LanternExtras' ];
 
 const ROW_LIMIT = 16;
 
@@ -32,19 +32,55 @@ export const useSimilarItems = (item: BaseItemDto) => {
     });
 };
 
-/** The other episodes of an episode's season, in order. */
-export const useSeasonEpisodes = (item: BaseItemDto) => {
+/** A season's episodes, in order. */
+export const useEpisodes = (seriesId?: string | null, seasonId?: string | null) => {
     const { api, user } = useApi();
-    const { SeriesId: seriesId, SeasonId: seasonId } = item;
     return useQuery({
-        queryKey: [ 'User', user?.Id, 'LanternSeasonEpisodes', seasonId ],
+        queryKey: [ 'User', user?.Id, 'LanternEpisodes', seasonId ],
         queryFn: async ({ signal }) => (await getShowApi(api!).getEpisodes({
             seriesId: seriesId!,
             seasonId: seasonId!,
             userId: user!.Id,
             fields: [ ItemFields.PrimaryImageAspectRatio, ItemFields.Overview ]
         }, { signal })).data.Items ?? [],
-        enabled: !!api && !!user?.Id && !!seriesId && !!seasonId && item.Type === BaseItemKind.Episode
+        enabled: !!api && !!user?.Id && !!seriesId && !!seasonId,
+        // Switching seasons keeps the last one's episodes on screen until the new ones arrive, so the page doesn't jump
+        placeholderData: keepPreviousData
+    });
+};
+
+/** The other episodes of an episode's season. */
+export const useSeasonEpisodes = (item: BaseItemDto) => (
+    useEpisodes(item.Type === BaseItemKind.Episode ? item.SeriesId : undefined, item.SeasonId)
+);
+
+/** A show's seasons, specials included, in order. */
+export const useSeasons = (seriesId?: string | null) => {
+    const { api, user } = useApi();
+    return useQuery({
+        queryKey: [ 'User', user?.Id, 'LanternSeasons', seriesId ],
+        queryFn: async ({ signal }) => (await getShowApi(api!).getSeasons({
+            seriesId: seriesId!,
+            userId: user!.Id
+        }, { signal })).data.Items ?? [],
+        enabled: !!api && !!user?.Id && !!seriesId
+    });
+};
+
+/** The episode to watch next in a show: the one in progress, or the first not yet watched. */
+export const useNextEpisode = (seriesId?: string | null) => {
+    const { api, user } = useApi();
+    return useQuery({
+        queryKey: [ 'User', user?.Id, 'LanternNextUp', seriesId ],
+        queryFn: async ({ signal }) => (await getShowApi(api!).getNextUp({
+            seriesId: seriesId!,
+            userId: user!.Id,
+            limit: 1,
+            fields: [ ItemFields.MediaSourceCount ],
+            enableResumable: true,
+            enableTotalRecordCount: false
+        }, { signal })).data.Items?.[0] ?? null,
+        enabled: !!api && !!user?.Id && !!seriesId
     });
 };
 

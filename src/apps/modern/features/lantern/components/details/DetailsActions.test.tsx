@@ -8,6 +8,7 @@ import { renderUi } from 'components/ui/testUtils';
 const mocks = vi.hoisted(() => ({
     play: vi.fn(() => Promise.resolve()),
     playTrailers: vi.fn(() => Promise.resolve()),
+    shuffle: vi.fn(),
     focus: vi.fn(),
     toggleFavorite: vi.fn(() => Promise.resolve()),
     togglePlayed: vi.fn(() => Promise.resolve())
@@ -25,7 +26,8 @@ vi.mock('components/playback/playbackmanager', () => ({
         canPlay: () => true,
         getSupportedCommands: () => [ 'PlayTrailers' ],
         play: mocks.play,
-        playTrailers: mocks.playTrailers
+        playTrailers: mocks.playTrailers,
+        shuffle: mocks.shuffle
     }
 }));
 vi.mock('apps/modern/features/libraries/hooks/api/useToggleFavorite', () => ({
@@ -41,12 +43,12 @@ const film = { Id: 'f', Name: 'Film', Type: 'Movie', UserData: { IsFavorite: fal
 const partWatched = { ...film, UserData: { ...film.UserData, PlaybackPositionTicks: 500 } };
 const choice = { mediaSourceId: 's2', audioStreamIndex: 3, subtitleStreamIndex: -1 };
 
-function show(item: object, layout: 'desktop' | 'tv' = 'desktop') {
+function show(item: object, layout: 'desktop' | 'tv' = 'desktop', extra: object = {}) {
     const onUserDataChange = vi.fn();
     const onChanged = vi.fn();
     renderUi(
         <QueryClientProvider client={new QueryClient()}>
-            <DetailsActions item={item} choice={choice} onUserDataChange={onUserDataChange} onChanged={onChanged} />
+            <DetailsActions item={item} choice={choice} onUserDataChange={onUserDataChange} onChanged={onChanged} {...extra} />
         </QueryClientProvider>,
         layout
     );
@@ -110,5 +112,15 @@ describe('DetailsActions', () => {
     it('puts focus on Play when the page opens on TV, so OK starts watching', () => {
         show(film, 'tv');
         expect(mocks.focus).toHaveBeenCalledWith(screen.getByRole('button', { name: 'Play' }));
+    });
+
+    it('plays a show from its next episode, without the film-only track choice, and offers Shuffle', () => {
+        const show_ = { Id: 'sh', Name: 'Show', Type: 'Series', IsFolder: true, UserData: { Key: 's' } };
+        const next = { Id: 'e3', Type: 'Episode', ParentIndexNumber: 1, IndexNumber: 3, UserData: { PlaybackPositionTicks: 900, Key: 'e' } };
+        show(show_, 'desktop', { playTarget: next, canShuffle: true });
+        fireEvent.click(screen.getByRole('button', { name: 'ButtonResume S1 · E3' }));
+        expect(mocks.play).toHaveBeenCalledWith({ items: [ next ], startPositionTicks: 900 });
+        fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
+        expect(mocks.shuffle).toHaveBeenCalledWith(show_);
     });
 });

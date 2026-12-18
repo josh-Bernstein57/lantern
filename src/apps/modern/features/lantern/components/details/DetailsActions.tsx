@@ -7,6 +7,7 @@ import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
 import MovieRounded from '@mui/icons-material/MovieRounded';
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
 import ReplayRounded from '@mui/icons-material/ReplayRounded';
+import ShuffleRounded from '@mui/icons-material/ShuffleRounded';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
@@ -26,6 +27,7 @@ import { getItemQuery } from 'hooks/useItem';
 import globalize from 'lib/globalize';
 
 import type { TrackChoice } from '../../utils/details';
+import { getEpisodeNumber } from '../../utils/itemText';
 import { isResumable } from '../../utils/playItem';
 
 interface IconActionProps {
@@ -67,6 +69,10 @@ interface DetailsActionsProps {
     item: BaseItemDto;
     /** The version and tracks picked on the page, if it offers a choice. */
     choice?: TrackChoice;
+    /** What Play plays, if not the item itself: a show's next episode. */
+    playTarget?: BaseItemDto;
+    /** Offer Shuffle (a show). */
+    canShuffle?: boolean;
     /** Shows a change to the user's data at once, before the server confirms it. */
     onUserDataChange: (userData: UserItemDataDto | undefined) => void;
     /** Something changed on the server: refetch the page. */
@@ -77,7 +83,9 @@ interface DetailsActionsProps {
  * The page's buttons: Play or Resume, Start over, the trailer, My List, watched and the menu of everything else.
  * On TV, Play has focus when the page opens, so OK starts watching.
  */
-const DetailsActions: FC<DetailsActionsProps> = ({ item, choice, onUserDataChange, onChanged }) => {
+const DetailsActions: FC<DetailsActionsProps> = ({
+    item, choice, playTarget, canShuffle = false, onUserDataChange, onChanged
+}) => {
     const { api, user } = useApi();
     const queryClient = useQueryClient();
     const layout = useLayoutMode();
@@ -85,8 +93,11 @@ const DetailsActions: FC<DetailsActionsProps> = ({ item, choice, onUserDataChang
     const { mutateAsync: toggleFavorite, isPending: isFavoritePending } = useToggleFavoriteMutation();
     const { mutateAsync: togglePlayed, isPending: isPlayedPending } = useTogglePlayedMutation();
 
-    const canPlay = playbackManager.canPlay(item);
-    const resumable = isResumable(item);
+    const target = playTarget ?? item;
+    const canPlay = playbackManager.canPlay(target);
+    const resumable = isResumable(target);
+    // "Resume S1 · E3" when Play is for a show's next episode
+    const episodeLabel = target !== item && target.Type === 'Episode' ? getEpisodeNumber(target) : '';
     const hasTrailer = Boolean(item.LocalTrailerCount || item.RemoteTrailers?.length)
         && playbackManager.getSupportedCommands().includes('PlayTrailers');
     const isFavorite = Boolean(item.UserData?.IsFavorite);
@@ -99,9 +110,9 @@ const DetailsActions: FC<DetailsActionsProps> = ({ item, choice, onUserDataChang
 
     const play = useCallback((startPositionTicks: number) => {
         playbackManager.play({
-            items: [ item ],
+            items: [ target ],
             startPositionTicks,
-            ...(choice && {
+            ...(choice && target === item && {
                 mediaSourceId: choice.mediaSourceId,
                 audioStreamIndex: choice.audioStreamIndex,
                 subtitleStreamIndex: choice.subtitleStreamIndex
@@ -109,11 +120,14 @@ const DetailsActions: FC<DetailsActionsProps> = ({ item, choice, onUserDataChang
         }).catch((err: unknown) => {
             console.error('[DetailsActions] failed to play', err);
         });
-    }, [ choice, item ]);
+    }, [ choice, item, target ]);
 
     const onPlay = useCallback(() => {
-        play(resumable ? item.UserData?.PlaybackPositionTicks ?? 0 : 0);
-    }, [ item, play, resumable ]);
+        play(resumable ? target.UserData?.PlaybackPositionTicks ?? 0 : 0);
+    }, [ play, resumable, target ]);
+    const onShuffle = useCallback(() => {
+        playbackManager.shuffle(item);
+    }, [ item ]);
     const onStartOver = useCallback(() => play(0), [ play ]);
     const onTrailer = useCallback(() => {
         playbackManager.playTrailers(item).catch((err: unknown) => {
@@ -150,12 +164,12 @@ const DetailsActions: FC<DetailsActionsProps> = ({ item, choice, onUserDataChang
         const button = event.currentTarget;
         // With several versions, the menu (delete, edit, download…) is for the one picked
         const versionId = choice?.mediaSourceId;
-        const target = versionId && versionId !== item.Id ?
+        const menuItem = versionId && versionId !== item.Id ?
             await queryClient.query(getItemQuery(api, versionId, user.Id)) :
             item;
 
         itemContextMenu.show({
-            item: target,
+            item: menuItem,
             user,
             positionTo: button,
             open: false,
@@ -164,16 +178,16 @@ const DetailsActions: FC<DetailsActionsProps> = ({ item, choice, onUserDataChang
             queueAllFromHere: false,
             cancelTimer: false,
             record: false,
-            deleteItem: target.CanDelete === true,
+            deleteItem: menuItem.CanDelete === true,
             shuffle: false,
             instantMix: false,
             share: true
         })
             .then((result: { updated?: boolean; deleted?: boolean }) => {
                 if (result.deleted) {
-                    const parentId = target.SeasonId || target.SeriesId || target.ParentId;
+                    const parentId = menuItem.SeasonId || menuItem.SeriesId || menuItem.ParentId;
                     // Its page is gone: go up to the season or show, or Home
-                    Promise.resolve(parentId ? appRouter.showItem(parentId, target.ServerId) : appRouter.goHome())
+                    Promise.resolve(parentId ? appRouter.showItem(parentId, menuItem.ServerId) : appRouter.goHome())
                         .catch((err: unknown) => console.error('[DetailsActions] failed to leave a deleted item', err));
                 } else if (result.updated) {
                     onChanged();
@@ -213,7 +227,7 @@ const DetailsActions: FC<DetailsActionsProps> = ({ item, choice, onUserDataChang
                         ...(isMobile && { width: 'calc(100% - 12px)' })
                     }}
                 >
-                    {globalize.translate(resumable ? 'ButtonResume' : 'Play')}
+                    {[ globalize.translate(resumable ? 'ButtonResume' : 'Play'), episodeLabel ].filter(Boolean).join(' ')}
                 </Button>
             )}
             {canPlay && resumable && (
@@ -231,6 +245,11 @@ const DetailsActions: FC<DetailsActionsProps> = ({ item, choice, onUserDataChang
                 <Button variant='contained' size='large' startIcon={<MovieRounded />} onClick={onTrailer} sx={secondaryButton}>
                     {globalize.translate('ButtonTrailer')}
                 </Button>
+            )}
+            {canShuffle && canPlay && (
+                <IconAction label={globalize.translate('Shuffle')} onClick={onShuffle}>
+                    <ShuffleRounded />
+                </IconAction>
             )}
             {itemHelper.canRate(item) && (
                 <IconAction

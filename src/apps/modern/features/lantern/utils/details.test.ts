@@ -1,15 +1,17 @@
 import type { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/models/media-source-info';
 import { describe, expect, it } from 'vitest';
 
-import { getCredits, getDefaultChoice, getMediaBadges, getTracks, hasLanternDetails } from './details';
+import { getCredits, getDefaultChoice, getMediaBadges, getTracks, hasLanternDetails, isShowPage, pickSeason } from './details';
 
 const source = (streams: object[], extra: object = {}) => ({ Id: 's1', MediaStreams: streams, ...extra }) as MediaSourceInfo;
 
 describe('hasLanternDetails', () => {
-    it('covers films and episodes, and leaves the rest to the existing page for now', () => {
+    it('covers films, episodes, shows and seasons, and leaves the rest to the existing page for now', () => {
         expect(hasLanternDetails({ Type: 'Movie' })).toBe(true);
         expect(hasLanternDetails({ Type: 'Episode' })).toBe(true);
-        expect(hasLanternDetails({ Type: 'Series' })).toBe(false);
+        expect(hasLanternDetails({ Type: 'Series' })).toBe(true);
+        expect(hasLanternDetails({ Type: 'Season' })).toBe(true);
+        expect(hasLanternDetails({ Type: 'MusicAlbum' })).toBe(false);
         expect(hasLanternDetails({ Type: 'Person' })).toBe(false);
         expect(hasLanternDetails({})).toBe(false);
     });
@@ -82,5 +84,35 @@ describe('getCredits', () => {
         expect(credits.directors.map(p => p.Name)).toEqual([ 'D' ]);
         expect(credits.writers.map(p => p.Name)).toEqual([ 'W' ]);
         expect(credits.guestStars.map(p => p.Name)).toEqual([ 'G' ]);
+    });
+});
+
+describe('isShowPage', () => {
+    it('is the show page for shows and seasons', () => {
+        expect(isShowPage({ Type: 'Series' })).toBe(true);
+        expect(isShowPage({ Type: 'Season' })).toBe(true);
+        expect(isShowPage({ Type: 'Episode' })).toBe(false);
+    });
+});
+
+describe('pickSeason', () => {
+    const seasons = [
+        { Id: 'specials', IndexNumber: 0 },
+        { Id: 's1', IndexNumber: 1 },
+        { Id: 's2', IndexNumber: 2 }
+    ];
+
+    it('opens the season asked for', () => {
+        expect(pickSeason(seasons, 's2', { SeasonId: 's1' })?.Id).toBe('s2');
+    });
+
+    it('otherwise opens the season of the next episode to watch', () => {
+        expect(pickSeason(seasons, null, { SeasonId: 's2' })?.Id).toBe('s2');
+    });
+
+    it('otherwise opens the first real season, and specials only when there is nothing else', () => {
+        expect(pickSeason(seasons)?.Id).toBe('s1');
+        expect(pickSeason([ seasons[0] ])?.Id).toBe('specials');
+        expect(pickSeason([])).toBeUndefined();
     });
 });

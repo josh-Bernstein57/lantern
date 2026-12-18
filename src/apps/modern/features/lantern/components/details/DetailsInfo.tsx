@@ -22,7 +22,7 @@ const OVERVIEW_LINES = 4;
 /** Where links from the page lead, as on the existing page: films to the film library's genre, and so on. */
 function getContext(item: BaseItemDto) {
     if (item.Type === 'Movie') return 'movies';
-    if (item.Type === 'Episode') return 'tvshows';
+    if (item.Type === 'Episode' || item.Type === 'Series') return 'tvshows';
     return undefined;
 }
 

@@ -5,8 +5,26 @@ import type { MediaStream } from '@jellyfin/sdk/lib/generated-client/models/medi
 
 /** Kinds of item with a Lantern page so far. Everything else keeps the existing page until its own slice. */
 const LANTERN_PAGES: string[] = [
-    BaseItemKind.Movie, BaseItemKind.Episode, BaseItemKind.Video, BaseItemKind.MusicVideo, BaseItemKind.Trailer
+    BaseItemKind.Movie, BaseItemKind.Episode, BaseItemKind.Video, BaseItemKind.MusicVideo, BaseItemKind.Trailer,
+    BaseItemKind.Series, BaseItemKind.Season
 ];
+
+/** Shows and seasons share one page: a season opens its show with that season picked. */
+export function isShowPage(item: BaseItemDto) {
+    return item.Type === BaseItemKind.Series || item.Type === BaseItemKind.Season;
+}
+
+/**
+ * The season to open a show on: the one asked for (a season's own link), else the one with the next episode to
+ * watch, else the first real season (specials, season 0, only when there's nothing else).
+ */
+export function pickSeason(seasons: BaseItemDto[], requestedId?: string | null, nextEpisode?: BaseItemDto | null) {
+    const byId = (id?: string | null) => (id ? seasons.find(season => season.Id === id) : undefined);
+    return byId(requestedId)
+        ?? byId(nextEpisode?.SeasonId)
+        ?? seasons.find(season => season.IndexNumber !== 0)
+        ?? seasons[0];
+}
 
 export function hasLanternDetails(item: BaseItemDto) {
     return Boolean(item.Type && LANTERN_PAGES.includes(item.Type));

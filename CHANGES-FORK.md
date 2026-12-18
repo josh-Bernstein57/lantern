@@ -17,13 +17,13 @@ Upstream base: `jellyfin/jellyfin-web` `master` @ `3bd64bb1` (2026-12-14).
 | `.gitignore` | Ignore `storybook-static` | Storybook build output |
 | `src/types/assets.d.ts` | Declare `*.svg` imports | Brand SVGs imported in stories |
 | `src/themes/_base/theme.ts` | Type scale, radius, motion and component overrides from Lantern tokens; `brand` palette color; TV variant (larger type and targets under `html.layout-tv`) | Phase 1 foundations, Phase 2 TV variant |
-| `src/strings/en-us.json` | Added `LanternBrowse`, `LanternClearSearch`, `LanternPercentWatched`, `LanternSearchPlaceholder`, `LanternSeeAll`, `LanternInterface`, `LanternInterfaceHelp`, `LanternMoreInfo`, `LanternMyList`, `LanternAddToMyList`, `LanternRemoveFromMyList`, `LanternPercentAired`, `LanternRecordingNow`, `LanternActions`, `LanternCast`, `LanternStartOver`, `LanternTimeLeft` (other languages fall back to English) | Phase 2 components, Phase 3 Home |
+| `src/strings/en-us.json` | Added `LanternBrowse`, `LanternClearSearch`, `LanternPercentWatched`, `LanternSearchPlaceholder`, `LanternSeeAll`, `LanternInterface`, `LanternInterfaceHelp`, `LanternMoreInfo`, `LanternMyList`, `LanternAddToMyList`, `LanternRemoveFromMyList`, `LanternPercentAired`, `LanternRecordingNow`, `LanternActions`, `LanternCast`, `LanternOneSeason`, `LanternPlayEpisode`, `LanternSeasonCount`, `LanternStartOver`, `LanternTimeLeft` (other languages fall back to English) | Phase 2 components, Phase 3 Home |
 | `src/scripts/settings/appSettings.js` | `lanternInterface()` device setting (default off) | Phase 3 feature flag |
 | `src/components/layoutManager.js` | `lantern` property; with the flag on, the TV layout uses the modern app | Phase 3: TV on the new shell |
 | `src/apps/modern/AppLayout.tsx` | With the flag on, renders the Lantern shell instead of the toolbar/drawer (sign-in pages and the player stay bare), with pages anchored below the library toolbar | Phase 3 shell |
 | `src/apps/modern/features/libraries/components/ItemsView.tsx` | With the flag on, grid views use Lantern's virtualised grid of cards (list view unchanged); keeps cards clear of the A–Z picker | Phase 3 Library |
 | `src/apps/legacy/routes/search.tsx` | With the flag on, `/search` renders Lantern's Search | Phase 3 Search |
-| `src/apps/modern/routes/asyncRoutes/user.ts`, `src/apps/modern/routes/legacyRoutes/user.ts`, `src/apps/modern/routes/details/index.tsx` (new) | `details` moved from the legacy routes to a React route that shows Lantern's page for films and episodes with the flag on, and the existing page (same controller and view) otherwise | Phase 4 Details |
+| `src/apps/modern/routes/asyncRoutes/user.ts`, `src/apps/modern/routes/legacyRoutes/user.ts`, `src/apps/modern/routes/details/index.tsx` (new) | `details` moved from the legacy routes to a React route that shows Lantern's pages for films, episodes, shows and seasons with the flag on, and the existing page (same controller and view) otherwise | Phase 4 Details |
 | `src/apps/modern/routes/home.tsx` | With the flag on, `/home` renders Lantern's Home; My List (`?tab=1`) keeps the existing favourites tab | Phase 3 Home |
 | `src/apps/modern/features/preferences/*` (`DisplayPreferences.tsx`, `useDisplaySettings.ts`, `useDisplaySettingForm.ts`, `displaySettingsValues.ts`) | "Lantern interface (beta)" checkbox; the app reloads when it changes | Phase 3 feature flag |
 | `src/themes/_base/_theme.scss` | Scrollbar colors made themable (`$scrollbar-thumb`, `$scrollbar-track`, defaults unchanged) | Phase 1 foundations |
@@ -59,7 +59,7 @@ Upstream base: `jellyfin/jellyfin-web` `master` @ `3bd64bb1` (2026-12-14).
 | `.storybook/*` | Storybook config: MUI theme, Dark/Light and Desktop/Mobile/TV toolbar |
 | `src/stories/*` | Storybook stories: foundations (brand, tokens, form controls) and components, each in desktop/mobile/TV |
 | `src/components/ui/*` | Lantern component library: `AppShell`, `MediaCard`, `MediaRow`, `MediaGrid`, `VirtualMediaGrid`, `HoverPreview`, `Sheet`, D-pad focus hook, layout hook, with tests |
-| `src/apps/modern/features/lantern/*` | Lantern interface screens: shell, Home (billboard, rows), Library grid, Search, Live TV and recordings rows, item card with hover preview, item details page (films, episodes), home and search queries, image/text/nav/shape helpers, with tests |
+| `src/apps/modern/features/lantern/*` | Lantern interface screens: shell, Home (billboard, rows), Library grid, Search, Live TV and recordings rows, item card with hover preview, item details pages (films, episodes, shows and seasons), home and search queries, image/text/nav/shape helpers, with tests |
 | `.storybook/shims/*` | Storybook stand-ins for app-wide modules (translations, scroll manager) |
 | `src/themes/lantern/*` | Lantern tokens (TS + SCSS), scheme builder, scheme fallback, contrast and sync tests |
 | `docs/TV_TESTING.md` | TV testing guide |

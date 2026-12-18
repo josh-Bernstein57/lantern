@@ -9,14 +9,15 @@ import { useApi } from 'hooks/useApi';
 import { useItem } from 'hooks/useItem';
 
 import LanternDetails from '../../features/lantern/components/details/LanternDetails';
-import { hasLanternDetails } from '../../features/lantern/utils/details';
+import ShowDetails from '../../features/lantern/components/details/ShowDetails';
+import { hasLanternDetails, isShowPage } from '../../features/lantern/utils/details';
 
 const LegacyDetails = () => (
     <ViewManagerPage controller='itemDetails/index' view='itemDetails/index.html' />
 );
 
 /**
- * An item's page. With the Lantern interface on, films and episodes get Lantern's page; everything else, and items
+ * An item's page. With the Lantern interface on, films, episodes, shows and seasons get Lantern's pages; everything else, and items
  * on another server, keep the existing page until Lantern has its own.
  */
 const Details = () => {
@@ -32,6 +33,7 @@ const Details = () => {
     // An empty page while the item loads: it hides whichever page was showing before
     if (isPending || !item) return <Page id='lanternDetailsPage' className='lanternDetailsPage'><div /></Page>;
     if (!hasLanternDetails(item)) return <LegacyDetails />;
+    if (isShowPage(item)) return <ShowDetails key={item.Id} item={item} />;
     return <LanternDetails key={item.Id} item={item} />;
 };
 

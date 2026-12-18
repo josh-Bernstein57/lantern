@@ -21,6 +21,9 @@ vi.mock('hooks/useItem', () => ({
 }));
 vi.mock('components/viewManager/ViewManagerPage', () => ({ default: () => <p>existing page</p> }));
 vi.mock('components/Page', () => ({ default: () => <p>loading</p> }));
+vi.mock('./ShowDetails', () => ({
+    default: ({ item }: { item: { Name: string } }) => <p>lantern show page: {item.Name}</p>
+}));
 vi.mock('./LanternDetails', () => ({
     default: ({ item }: { item: { Name: string } }) => <p>lantern page: {item.Name}</p>
 }));
@@ -53,9 +56,15 @@ describe('details route', () => {
         expect(state.requestedId).toBe('1');
     });
 
-    it('keeps the existing page for kinds Lantern has no page for yet', () => {
+    it('shows Lantern’s show page for shows and seasons', () => {
         state.query.data = { Id: '2', Name: 'A show', Type: 'Series' };
         open('?id=2');
+        expect(screen.getByText('lantern show page: A show')).toBeInTheDocument();
+    });
+
+    it('keeps the existing page for kinds Lantern has no page for yet', () => {
+        state.query.data = { Id: '3', Name: 'An album', Type: 'MusicAlbum' };
+        open('?id=3');
         expect(screen.getByText('existing page')).toBeInTheDocument();
     });
 
