@@ -10,6 +10,7 @@ import { useItem } from 'hooks/useItem';
 
 import LanternDetails from '../../features/lantern/components/details/LanternDetails';
 import MusicDetails from '../../features/lantern/components/details/MusicDetails';
+import PersonDetails from '../../features/lantern/components/details/PersonDetails';
 import ShowDetails from '../../features/lantern/components/details/ShowDetails';
 import { hasLanternDetails, isMusicPage, isShowPage } from '../../features/lantern/utils/details';
 
@@ -18,7 +19,7 @@ const LegacyDetails = () => (
 );
 
 /**
- * An item's page. With the Lantern interface on, films, episodes, shows, seasons, albums and artists get Lantern's pages; everything else, and items
+ * An item's page. With the Lantern interface on, films, episodes, shows, seasons, albums, artists and people get Lantern's pages; everything else, and items
  * on another server, keep the existing page until Lantern has its own.
  */
 const Details = () => {
@@ -36,6 +37,7 @@ const Details = () => {
     if (!hasLanternDetails(item)) return <LegacyDetails />;
     if (isShowPage(item)) return <ShowDetails key={item.Id} item={item} />;
     if (isMusicPage(item)) return <MusicDetails key={item.Id} item={item} />;
+    if (item.Type === 'Person') return <PersonDetails key={item.Id} item={item} />;
     return <LanternDetails key={item.Id} item={item} />;
 };
 

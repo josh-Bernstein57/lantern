@@ -23,7 +23,7 @@ vi.mock('components/itemHelper', () => ({ default: { canRate: () => true, canMar
 vi.mock('components/router/appRouter', () => ({ appRouter: { showItem: vi.fn(), goHome: vi.fn() } }));
 vi.mock('components/playback/playbackmanager', () => ({
     playbackManager: {
-        canPlay: () => true,
+        canPlay: (item: { Type?: string }) => item.Type !== 'Person',
         getSupportedCommands: () => [ 'PlayTrailers' ],
         play: mocks.play,
         playTrailers: mocks.playTrailers,
@@ -122,5 +122,11 @@ describe('DetailsActions', () => {
         expect(mocks.play).toHaveBeenCalledWith({ items: [ next ], startPositionTicks: 900 });
         fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
         expect(mocks.shuffle).toHaveBeenCalledWith(show_);
+    });
+
+    it('puts focus on the first button on TV when there is nothing to play (a person)', () => {
+        show({ Id: 'p', Name: 'Someone', Type: 'Person', UserData: { IsFavorite: false, Key: 'p' } }, 'tv');
+        expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument();
+        expect(mocks.focus).toHaveBeenCalledWith(screen.getByRole('button', { name: 'LanternAddToMyList' }));
     });
 });

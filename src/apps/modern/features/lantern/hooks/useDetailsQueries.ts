@@ -16,7 +16,7 @@ import Events from 'utils/events';
 /** Lists on an item's page, refetched with the item when the user's data changes. */
 const DETAILS_QUERY_KINDS = [
     'Items', 'LanternSimilar', 'LanternEpisodes', 'LanternSeasons', 'LanternNextUp', 'LanternExtras', 'LanternTracks',
-    'LanternArtistAlbums'
+    'LanternArtistAlbums', 'LanternPersonItems'
 ];
 
 const ROW_LIMIT = 16;
@@ -126,6 +126,24 @@ export const useArtistAlbums = (artistId?: string | null, kind: 'own' | 'appears
             return kind === 'own' ? items : items.filter(album => !album.AlbumArtists?.some(artist => artist.Id === artistId));
         },
         enabled: !!api && !!user?.Id && !!artistId
+    });
+};
+
+/** What a person is in, of one kind (films, shows, episodes), newest first. */
+export const usePersonItems = (personId: string | null | undefined, kind: BaseItemKind) => {
+    const { api, user } = useApi();
+    return useQuery({
+        queryKey: [ 'User', user?.Id, 'LanternPersonItems', personId, kind ],
+        queryFn: async ({ signal }) => (await getLibraryApi(api!).getItems({
+            userId: user!.Id,
+            personIds: [ personId! ],
+            includeItemTypes: [ kind ],
+            recursive: true,
+            sortBy: [ ItemSortBy.PremiereDate, ItemSortBy.ProductionYear, ItemSortBy.SortName ],
+            sortOrder: [ SortOrder.Descending, SortOrder.Descending, SortOrder.Ascending ],
+            fields: [ ItemFields.PrimaryImageAspectRatio ]
+        }, { signal })).data.Items ?? [],
+        enabled: !!api && !!user?.Id && !!personId
     });
 };
 

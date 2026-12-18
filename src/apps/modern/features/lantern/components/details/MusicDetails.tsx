@@ -14,7 +14,7 @@ import { getTotalTicks } from '../../utils/music';
 import ItemRow from '../ItemRow';
 import DetailsActions from './DetailsActions';
 import DetailsInfo from './DetailsInfo';
-import MusicHero from './MusicHero';
+import CoverHero from './CoverHero';
 import TrackList from './TrackList';
 
 /** A change made with the buttons shows at once, until the item has been refetched. */
@@ -104,9 +104,9 @@ const MusicDetails: FC<{ item: BaseItemDto }> = ({ item: loaded }) => {
                 className='focuscontainer-y'
                 sx={{ bgcolor: 'background.default', color: 'text.primary', minHeight: '100vh', pb: '48px' }}
             >
-                <MusicHero item={item} extraFacts={albumFacts}>
+                <CoverHero item={item} extraFacts={albumFacts}>
                     <DetailsActions item={item} canShuffle onUserDataChange={onUserDataChange} onChanged={refresh} />
-                </MusicHero>
+                </CoverHero>
 
                 {isArtist ?
                     <ArtistContent artist={item} onChanged={refresh} /> :

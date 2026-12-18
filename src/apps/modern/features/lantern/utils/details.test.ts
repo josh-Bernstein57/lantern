@@ -8,15 +8,17 @@ import {
 const source = (streams: object[], extra: object = {}) => ({ Id: 's1', MediaStreams: streams, ...extra }) as MediaSourceInfo;
 
 describe('hasLanternDetails', () => {
-    it('covers films, episodes, shows, seasons, albums and artists, and leaves the rest to the existing page for now', () => {
+    it('covers films, episodes, shows, seasons, albums, artists and people, and leaves the rest to the existing page for now', () => {
         expect(hasLanternDetails({ Type: 'Movie' })).toBe(true);
         expect(hasLanternDetails({ Type: 'Episode' })).toBe(true);
         expect(hasLanternDetails({ Type: 'Series' })).toBe(true);
         expect(hasLanternDetails({ Type: 'Season' })).toBe(true);
         expect(hasLanternDetails({ Type: 'MusicAlbum' })).toBe(true);
         expect(hasLanternDetails({ Type: 'MusicArtist' })).toBe(true);
-        expect(hasLanternDetails({ Type: 'Person' })).toBe(false);
-        expect(hasLanternDetails({ Type: 'Person' })).toBe(false);
+        expect(hasLanternDetails({ Type: 'Person' })).toBe(true);
+        expect(hasLanternDetails({ Type: 'BoxSet' })).toBe(false);
+        expect(hasLanternDetails({ Type: 'Person' })).toBe(true);
+        expect(hasLanternDetails({ Type: 'BoxSet' })).toBe(false);
         expect(hasLanternDetails({})).toBe(false);
     });
 });

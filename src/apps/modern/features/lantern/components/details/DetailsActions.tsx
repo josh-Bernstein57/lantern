@@ -104,8 +104,12 @@ const DetailsActions: FC<DetailsActionsProps> = ({
     const isPlayed = Boolean(item.UserData?.Played);
     const isMobile = layout === 'mobile';
 
+    const groupRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        if (layout === 'tv' && playRef.current) focusManager.focus(playRef.current);
+        if (layout !== 'tv') return;
+        // Play, or the first button when there's nothing to play (a person), so the remote always starts here
+        const first = playRef.current ?? groupRef.current?.querySelector('button');
+        if (first) focusManager.focus(first);
     }, [ layout ]);
 
     const play = useCallback((startPositionTicks: number) => {
@@ -201,6 +205,7 @@ const DetailsActions: FC<DetailsActionsProps> = ({
     return (
         <Box
             // Every button takes focus, so the remote moves to whichever is nearest from above or below
+            ref={groupRef}
             role='group'
             aria-label={globalize.translate('LanternActions')}
             sx={{

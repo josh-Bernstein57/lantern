@@ -21,6 +21,9 @@ vi.mock('hooks/useItem', () => ({
 }));
 vi.mock('components/viewManager/ViewManagerPage', () => ({ default: () => <p>existing page</p> }));
 vi.mock('components/Page', () => ({ default: () => <p>loading</p> }));
+vi.mock('./PersonDetails', () => ({
+    default: ({ item }: { item: { Name: string } }) => <p>lantern person page: {item.Name}</p>
+}));
 vi.mock('./MusicDetails', () => ({
     default: ({ item }: { item: { Name: string } }) => <p>lantern music page: {item.Name}</p>
 }));
@@ -71,9 +74,15 @@ describe('details route', () => {
         expect(screen.getByText('lantern music page: An album')).toBeInTheDocument();
     });
 
-    it('keeps the existing page for kinds Lantern has no page for yet', () => {
+    it('shows Lantern’s person page for people', () => {
         state.query.data = { Id: '4', Name: 'Someone', Type: 'Person' };
         open('?id=4');
+        expect(screen.getByText('lantern person page: Someone')).toBeInTheDocument();
+    });
+
+    it('keeps the existing page for kinds Lantern has no page for yet', () => {
+        state.query.data = { Id: '5', Name: 'A collection', Type: 'BoxSet' };
+        open('?id=5');
         expect(screen.getByText('existing page')).toBeInTheDocument();
     });
 

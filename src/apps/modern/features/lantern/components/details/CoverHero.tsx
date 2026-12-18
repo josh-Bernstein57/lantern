@@ -46,9 +46,9 @@ const ArtistLinks: FC<{ album: BaseItemDto }> = ({ album }) => {
     );
 };
 
-/** The cover, square, or the artist's photo, round; a note or a person when there's none. */
-const CoverArt: FC<{ image?: string; isArtist: boolean; size: string }> = ({ image, isArtist, size }) => {
-    const Placeholder = isArtist ? PersonRounded : MusicNoteRounded;
+/** The cover, square, or a photo, round; a note or a person when there's none. */
+const CoverArt: FC<{ image?: string; isRound: boolean; size: string }> = ({ image, isRound, size }) => {
+    const Placeholder = isRound ? PersonRounded : MusicNoteRounded;
     return (
         <Box
             sx={{
@@ -56,7 +56,7 @@ const CoverArt: FC<{ image?: string; isArtist: boolean; size: string }> = ({ ima
                 width: size,
                 height: size,
                 flexShrink: 0,
-                borderRadius: isArtist ? '50%' : '6px',
+                borderRadius: isRound ? '50%' : '6px',
                 overflow: 'hidden',
                 bgcolor: 'rgba(255, 255, 255, 0.08)',
                 boxShadow: '0 12px 48px rgba(0, 0, 0, 0.6)',
@@ -73,7 +73,7 @@ const CoverArt: FC<{ image?: string; isArtist: boolean; size: string }> = ({ ima
     );
 };
 
-/** The artist's backdrop, dimmed; with none, the cover blown up and blurred tints the page instead. */
+/** The backdrop, dimmed; with none, the cover blown up and blurred tints the page instead. */
 const HeroBackground: FC<{ backdrop?: string; cover?: string }> = ({ backdrop, cover }) => {
     let image = null;
     if (backdrop) {
@@ -99,33 +99,38 @@ const HeroBackground: FC<{ backdrop?: string; cover?: string }> = ({ backdrop, c
     );
 };
 
-interface MusicHeroProps {
+interface CoverHeroProps {
     item: BaseItemDto;
     /** More facts after the year: number of songs, total length. */
     extraFacts?: string[];
+    /** Facts to show instead of the year and ratings (a person's birth and death). */
+    facts?: ReactNode;
     /** The buttons. */
     children: ReactNode;
 }
 
+const KIND_LABEL: Record<string, string> = { MusicAlbum: 'Album', MusicArtist: 'Artist', Person: 'Person' };
+
 /**
- * The top of an album's or artist's page: the cover (square) or photo (round) beside the name, the album's artists,
- * the facts and the buttons, over the artist's backdrop, or a blurred copy of the cover when there's none. On a
- * phone it all stacks, centred.
+ * The top of an album's, artist's or person's page: the cover (square) or photo (round) beside the name, the album's
+ * artists, the facts and the buttons, over the backdrop, or a blurred copy of the cover when there's none. On a phone
+ * it all stacks, centred.
  */
-const MusicHero: FC<MusicHeroProps> = ({ item, extraFacts, children }) => {
+const CoverHero: FC<CoverHeroProps> = ({ item, extraFacts, facts, children }) => {
     const { api } = useApi();
     const layout = useLayoutMode();
     useTvOpensAtTop(layout === 'tv');
     const isMobile = layout === 'mobile';
-    const isArtist = item.Type === 'MusicArtist';
+    // Artists and people are round, like their cards elsewhere
+    const isRound = item.Type === 'MusicArtist' || item.Type === 'Person';
 
-    const cover = useMemo(() => getCardImage(api, item, isArtist ? 'circle' : 'square', 600), [ api, isArtist, item ]);
+    const cover = useMemo(() => getCardImage(api, item, isRound ? 'circle' : 'square', 600), [ api, isRound, item ]);
     const backdrop = useMemo(() => getBackdropImage(api, item, Math.min(window.screen.width * (window.devicePixelRatio || 1), 1920)), [ api, item ]);
     const onBack = useCallback(() => {
         void appRouter.back();
     }, []);
 
-    const art = <CoverArt image={cover?.url} isArtist={isArtist} size={ART_SIZE[layout]} />;
+    const art = <CoverArt image={cover?.url} isRound={isRound} size={ART_SIZE[layout]} />;
 
     const text = (
         <Box
@@ -142,7 +147,7 @@ const MusicHero: FC<MusicHeroProps> = ({ item, extraFacts, children }) => {
                 component='p'
                 sx={{ letterSpacing: '0.12em', fontWeight: 700, color: 'rgba(255, 255, 255, 0.8)' }}
             >
-                {globalize.translate(isArtist ? 'Artist' : 'Album')}
+                {globalize.translate(KIND_LABEL[item.Type ?? ''] ?? 'Album')}
             </Typography>
             <Typography
                 variant={isMobile ? 'h2' : 'h1'}
@@ -151,12 +156,12 @@ const MusicHero: FC<MusicHeroProps> = ({ item, extraFacts, children }) => {
             >
                 {item.Name}
             </Typography>
-            {!isArtist && (
+            {item.Type === 'MusicAlbum' && (
                 <Typography variant={layout === 'tv' ? 'h5' : 'body1'} component='p' sx={{ mb: '8px' }}>
                     <ArtistLinks album={item} />
                 </Typography>
             )}
-            <FactsLine item={item} badges={[]} extra={extraFacts} />
+            {facts ?? <FactsLine item={item} badges={[]} extra={extraFacts} />}
             {children}
         </Box>
     );
@@ -229,4 +234,4 @@ const MusicHero: FC<MusicHeroProps> = ({ item, extraFacts, children }) => {
     );
 };
 
-export default MusicHero;
+export default CoverHero;
