@@ -16,4 +16,10 @@ describe('Now playing panels', () => {
         expect(getActivePanel('lyrics', false, 'mobile')).toBeUndefined();
         expect(getActivePanel('queue', false, 'tv')).toBe('queue');
     });
+
+    it('offers audio and subtitles only for a video', () => {
+        expect(getActivePanel('tracks', false, 'desktop', true)).toBe('tracks');
+        expect(getActivePanel('tracks', false, 'desktop')).toBe('queue');
+        expect(getActivePanel('tracks', false, 'mobile')).toBeUndefined();
+    });
 });

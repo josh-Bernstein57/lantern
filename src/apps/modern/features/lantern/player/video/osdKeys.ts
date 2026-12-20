@@ -5,17 +5,22 @@ import { playerActions } from '../playerStore';
 /** What a key asks to have focus when it brings the controls back. */
 export type FocusTarget = 'play' | 'scrubber';
 
+/** The panels at the side of the picture. */
+export type SheetKind = 'tracks' | 'chapters';
+
 /** The controls' state and actions, as the keys need them. */
 export interface OsdKeyContext {
     isTv: boolean;
     isVisible: boolean;
     isSheetOpen: boolean;
     isPreviewing: boolean;
+    hasChapters: boolean;
     /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- players are untyped JavaScript */
     player: any;
     show: (target?: FocusTarget) => void;
     hide: () => void;
     closeSheet: () => void;
+    openSheet: (kind: SheetKind) => void;
     cancelSeek: () => void;
     stepSeek: (direction: number) => void;
 }
@@ -55,7 +60,10 @@ function onSpace({ isSpace, targetTag }: OsdKey, ctx: OsdKeyContext): Outcome {
     return 'handled';
 }
 
-/** TV: with the controls hidden, Left/Right seek, OK pauses and Up/Down bring them back; shown, the D-pad moves. */
+/**
+ * TV: with the controls hidden, Left/Right seek, OK pauses, Up opens audio and subtitles and Down the chapters (or
+ * brings the controls back when there are none); shown, the D-pad moves.
+ */
 function onTvKey({ key }: OsdKey, ctx: OsdKeyContext): Outcome {
     if (!ctx.isTv) return undefined;
     if (ctx.isVisible) {
@@ -75,8 +83,13 @@ function onTvKey({ key }: OsdKey, ctx: OsdKeyContext): Outcome {
         ctx.show('play');
         return 'handled';
     }
-    if (key === 'ArrowUp' || key === 'ArrowDown') {
-        ctx.show('play');
+    if (key === 'ArrowUp') {
+        ctx.openSheet('tracks');
+        return 'handled';
+    }
+    if (key === 'ArrowDown') {
+        if (ctx.hasChapters) ctx.openSheet('chapters');
+        else ctx.show('play');
         return 'handled';
     }
     return 'ignored';
@@ -163,7 +176,9 @@ export function onOsdKey(osdKey: OsdKey, ctx: OsdKeyContext) {
     return false;
 }
 
-const SHOWING_COMMANDS = [ 'play', 'pause', 'playpause', 'fastforward', 'rewind', 'next', 'previous', 'info', 'menu', 'select' ];
+const SHOWING_COMMANDS = [
+    'play', 'pause', 'playpause', 'fastforward', 'rewind', 'next', 'previous', 'nexttrack', 'previoustrack', 'info', 'menu', 'select'
+];
 
 /**
  * inputManager's commands: Back closes the panel, drops a seek in progress or hides the controls before it leaves the

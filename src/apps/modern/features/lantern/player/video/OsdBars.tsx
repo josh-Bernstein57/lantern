@@ -20,6 +20,7 @@ import SkipPreviousRounded from '@mui/icons-material/SkipPreviousRounded';
 import SubtitlesRounded from '@mui/icons-material/SubtitlesRounded';
 import SyncRounded from '@mui/icons-material/SyncRounded';
 import UpdateRounded from '@mui/icons-material/UpdateRounded';
+import ViewListRounded from '@mui/icons-material/ViewListRounded';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
@@ -207,8 +208,13 @@ const QueueButtons: FC<{ isTv: boolean }> = ({ isTv }) => (
     </>
 );
 
-const ChapterButtons: FC<{ info: VideoPlayerInfo; isTv: boolean }> = ({ info, isTv }) => (
+const ChapterButtons: FC<{ info: VideoPlayerInfo; isTv: boolean; onOpenChapters?: () => void }> = ({ info, isTv, onOpenChapters }) => (
     <>
+        {onOpenChapters && (
+            <OsdButton label={globalize.translate('HeaderScenes')} onClick={onOpenChapters} isTv={isTv}>
+                <ViewListRounded fontSize='inherit' />
+            </OsdButton>
+        )}
         <OsdButton label={globalize.translate('PreviousChapter')} onClick={() => playbackManager.previousChapter(info.player)} isTv={isTv}>
             <FastRewindRounded fontSize='inherit' />
         </OsdButton>
@@ -261,6 +267,7 @@ export interface BottomBarProps extends TransportProps {
     isRemainingShown: boolean;
     onToggleRemaining: () => void;
     onOpenTracks: () => void;
+    onOpenChapters?: () => void;
     onOpenSettings: (event: MouseEvent<HTMLElement>) => void;
 }
 
@@ -328,7 +335,7 @@ export const BottomBar: FC<BottomBarProps> = props => {
 
                 <Box sx={{ flexGrow: 1 }} />
 
-                {hasChapters && <ChapterButtons info={info} isTv={isTv} />}
+                {hasChapters && <ChapterButtons info={info} isTv={isTv} onOpenChapters={props.onOpenChapters} />}
                 {hasTracks && (
                     <OsdButton label={globalize.translate('LanternAudioAndSubtitles')} onClick={props.onOpenTracks} isTv={isTv}>
                         <SubtitlesRounded fontSize='inherit' />

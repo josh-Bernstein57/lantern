@@ -18,7 +18,8 @@ import Events from 'utils/events';
 
 import { type PlayerSnapshot, playerActions, usePlayerState } from '../playerStore';
 import { BottomBar, MobileTransport, SyncPlayIndicator, TopBar } from './OsdBars';
-import { type FocusTarget, type OsdKeyContext, onOsdCommand, onOsdKey } from './osdKeys';
+import { type FocusTarget, type OsdKeyContext, onOsdCommand, onOsdKey, type SheetKind } from './osdKeys';
+import ChapterSheet from './ChapterSheet';
 import TrackSheet from './TrackSheet';
 import { usePlayerStats, useSubtitleSync, useSyncPlayStatus, useUpNext } from './useVideoExtras';
 import { useVideoPlayer } from './useVideoPlayer';
@@ -179,7 +180,8 @@ const VideoOsd: FC = () => {
     const info = useVideoPlayer();
     const { item } = state;
 
-    const [ isSheetOpen, setIsSheetOpen ] = useState(false);
+    const [ sheet, setSheet ] = useState<SheetKind>();
+    const isSheetOpen = sheet != null;
     const [ isRemainingShown, setIsRemainingShown ] = useState(() => userSettings.enableVideoRemainingTime(undefined));
     const playRef = useRef<HTMLButtonElement>(null);
     const scrubberRef = useRef<HTMLDivElement>(null);
@@ -233,9 +235,14 @@ const VideoOsd: FC = () => {
     useEffect(() => () => clearTimeout(clickTimer.current), []);
 
     const closeSheet = useCallback(() => {
-        setIsSheetOpen(false);
+        setSheet(undefined);
         show(isTv ? 'play' : undefined);
     }, [ isTv, show ]);
+    const openSheet = useCallback((kind: SheetKind) => {
+        setSheet(kind);
+        show();
+    }, [ show ]);
+    const hasChapters = (item?.Chapters?.length ?? 0) > 1;
 
     // Keys and remote commands
     const keyContext = useRef<OsdKeyContext & { toggleStats: () => void }>();
@@ -244,10 +251,12 @@ const VideoOsd: FC = () => {
         isVisible,
         isSheetOpen,
         isPreviewing: seek.previewTicks != null,
+        hasChapters,
         player: info.player,
         show,
         hide,
         closeSheet,
+        openSheet,
         cancelSeek: seek.cancel,
         stepSeek: seek.step,
         toggleStats
@@ -314,11 +323,15 @@ const VideoOsd: FC = () => {
 
     const onOpenSettings = useCallback((event: MouseEvent<HTMLElement>) => {
         if (!info.player) return;
+        setSheet(undefined);
         showSettingsMenu(info.player, event.currentTarget, option => {
             if (option === 'stats') toggleStats();
             else if (option === 'suboffset') showSubtitleOffset();
-        }, () => show());
-    }, [ info.player, show, showSubtitleOffset, toggleStats ]);
+        }, () => {
+            // Back where the menu was opened from; on TV, Play/Pause when that was the audio and subtitles panel (gone now)
+            setTimeout(() => show(isTv && !osdRef.current?.contains(document.activeElement) ? 'play' : undefined), 0);
+        });
+    }, [ info.player, isTv, show, showSubtitleOffset, toggleStats ]);
 
     // Pointer
 
@@ -400,7 +413,8 @@ const VideoOsd: FC = () => {
                     onScrubberKeyDown={onScrubberKeyDown}
                     isRemainingShown={isRemainingShown}
                     onToggleRemaining={onToggleRemaining}
-                    onOpenTracks={() => setIsSheetOpen(true)}
+                    onOpenTracks={() => openSheet('tracks')}
+                    onOpenChapters={hasChapters ? () => openSheet('chapters') : undefined}
                     onOpenSettings={onOpenSettings}
                 />
             </Box>
@@ -408,7 +422,21 @@ const VideoOsd: FC = () => {
             {isSheetOpen && (
                 <>
                     <Box onClick={closeSheet} sx={{ position: 'absolute', inset: 0, bgcolor: 'rgba(0, 0, 0, 0.3)' }} />
-                    <TrackSheet info={info} onClose={closeSheet} isTv={isTv} />
+                    {sheet === 'tracks' ? (
+                        <TrackSheet info={info} onClose={closeSheet} onOpenSettings={onOpenSettings} isTv={isTv} />
+                    ) : (
+                        <ChapterSheet
+                            item={item}
+                            mediaSourceId={info.mediaSourceId}
+                            positionTicks={state.positionTicks}
+                            onSelect={ticks => {
+                                playerActions.seek(ticks);
+                                closeSheet();
+                            }}
+                            onClose={closeSheet}
+                            isTv={isTv}
+                        />
+                    )}
                 </>
             )}
         </Box>

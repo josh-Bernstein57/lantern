@@ -31,10 +31,12 @@ function makeContext(overrides: Partial<OsdKeyContext> = {}) {
         isVisible: true,
         isSheetOpen: false,
         isPreviewing: false,
+        hasChapters: false,
         player: PLAYER,
         show: vi.fn(),
         hide: vi.fn(),
         closeSheet: vi.fn(),
+        openSheet: vi.fn(),
         cancelSeek: vi.fn(),
         stepSeek: vi.fn(),
         toggleStats: vi.fn(),
@@ -79,10 +81,22 @@ describe('onOsdKey', () => {
             expect(ctx.show).toHaveBeenCalledWith('play');
         });
 
-        it('brings the controls back on Up and Down', () => {
+        it('opens audio and subtitles on Up', () => {
             const ctx = makeContext({ isTv: true, isVisible: false });
+            expect(onOsdKey(press('ArrowUp'), ctx)).toBe(true);
+            expect(ctx.openSheet).toHaveBeenCalledWith('tracks');
+            expect(mocks.playbackManager.volumeUp).not.toHaveBeenCalled();
+        });
+
+        it('opens the chapters on Down, or brings the controls back without any', () => {
+            const ctx = makeContext({ isTv: true, isVisible: false, hasChapters: true });
             expect(onOsdKey(press('ArrowDown'), ctx)).toBe(true);
-            expect(ctx.show).toHaveBeenCalledWith('play');
+            expect(ctx.openSheet).toHaveBeenCalledWith('chapters');
+
+            const none = makeContext({ isTv: true, isVisible: false });
+            expect(onOsdKey(press('ArrowDown'), none)).toBe(true);
+            expect(none.openSheet).not.toHaveBeenCalled();
+            expect(none.show).toHaveBeenCalledWith('play');
             expect(mocks.playbackManager.volumeDown).not.toHaveBeenCalled();
         });
     });

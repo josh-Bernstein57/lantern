@@ -1,8 +1,10 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
 import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
 import LyricsRounded from '@mui/icons-material/LyricsRounded';
+import MovieRounded from '@mui/icons-material/MovieRounded';
 import MusicNoteRounded from '@mui/icons-material/MusicNoteRounded';
 import QueueMusicRounded from '@mui/icons-material/QueueMusicRounded';
+import SubtitlesRounded from '@mui/icons-material/SubtitlesRounded';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import GlobalStyles from '@mui/material/GlobalStyles';
@@ -14,6 +16,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { clearBackdrop } from 'components/backdrop/backdrop';
 import focusManager from 'components/focusManager';
+import { playbackManager } from 'components/playback/playbackmanager';
 import Page from 'components/Page';
 import { appRouter } from 'components/router/appRouter';
 import { type UiLayout, useLayoutMode } from 'components/ui';
@@ -33,8 +36,12 @@ import {
 import { type PlayerSnapshot, playerActions, usePlayerState } from './playerStore';
 import { usePlayQueue } from './playQueue';
 import QueueList from './QueueList';
+import { TrackLists } from './video/TrackSheet';
+import { useVideoPlayer } from './video/useVideoPlayer';
 
 const fill = { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as const;
+
+const isVideoItem = (item: BaseItemDto) => item.MediaType === 'Video';
 
 /** The artwork, blurred by the server and stretched over the page, darkened so the controls read. */
 const Background: FC<{ item: BaseItemDto; isFixed: boolean }> = ({ item, isFixed }) => {
@@ -50,16 +57,17 @@ const Background: FC<{ item: BaseItemDto; isFixed: boolean }> = ({ item, isFixed
     );
 };
 
-/** The artwork, large and square; a note when there's none. */
+/** The artwork, large: square for music, wide for a video; a note or a film when there's none. */
 const BigArtwork: FC<{ item: BaseItemDto; size: string }> = ({ item, size }) => {
     const { api } = useApi();
-    const image = useMemo(() => getCardImage(api, item, 'square', 800), [ api, item ]);
+    const isVideo = isVideoItem(item);
+    const image = useMemo(() => getCardImage(api, item, isVideo ? 'landscape' : 'square', 800), [ api, isVideo, item ]);
     return (
         <Box
             sx={{
                 position: 'relative',
                 width: size,
-                height: size,
+                height: isVideo ? `calc(${size} * 9 / 16)` : size,
                 flexShrink: 0,
                 borderRadius: '8px',
                 overflow: 'hidden',
@@ -71,9 +79,9 @@ const BigArtwork: FC<{ item: BaseItemDto; size: string }> = ({ item, size }) => 
                 color: 'rgba(255, 255, 255, 0.5)'
             }}
         >
-            {image ?
-                <Box component='img' src={image.url} alt='' sx={{ ...fill, objectFit: 'cover' }} /> :
-                <MusicNoteRounded sx={{ fontSize: `calc(${size} * 0.4)` }} />}
+            {image && <Box component='img' src={image.url} alt='' sx={{ ...fill, objectFit: 'cover' }} />}
+            {!image && isVideo && <MovieRounded sx={{ fontSize: `calc(${size} * 0.25)` }} />}
+            {!image && !isVideo && <MusicNoteRounded sx={{ fontSize: `calc(${size} * 0.4)` }} />}
         </Box>
     );
 };
@@ -89,9 +97,9 @@ const Links: FC<{ parts: TextPart[] }> = ({ parts }) => (
     </>
 );
 
-/** The song, its artists and its album, each leading to its page. */
+/** The song, its artists and its album, each leading to its page; for a video, its show or name over the rest. */
 const TrackInfo: FC<{ item: BaseItemDto; layout: UiLayout; action?: ReactNode }> = ({ item, layout, action }) => {
-    const { subtitle } = getNowPlayingText(item);
+    const { title, subtitle } = getNowPlayingText(item);
     const album: TextPart | undefined = item.Type === 'Audio' && item.Album ? {
         text: item.Album,
         link: item.AlbumId ? { Id: item.AlbumId, Name: item.Album, Type: 'MusicAlbum', ServerId: item.ServerId } : undefined
@@ -115,7 +123,7 @@ const TrackInfo: FC<{ item: BaseItemDto; layout: UiLayout; action?: ReactNode }>
                         WebkitBoxOrient: 'vertical'
                     }}
                 >
-                    {item.Name}
+                    {isVideoItem(item) ? title.text : item.Name}
                 </Typography>
                 {subtitle.length > 0 && (
                     <Typography noWrap sx={{ fontSize: isTv ? '1.2rem' : '1.05rem', color: 'rgba(255, 255, 255, 0.85)' }}>
@@ -160,12 +168,13 @@ const MainControls: FC<{ state: PlayerSnapshot; layout: UiLayout; playRef?: RefO
 interface PanelTabsProps {
     panel?: NowPlayingPanel;
     isLyricsAvailable: boolean;
+    isVideo: boolean;
     isTv: boolean;
     onChange: (panel: NowPlayingPanel) => void;
 }
 
 /** Up next and Lyrics, above the panel on desktop and TV. */
-const PanelTabs: FC<PanelTabsProps> = ({ panel, isLyricsAvailable, isTv, onChange }) => {
+const PanelTabs: FC<PanelTabsProps> = ({ panel, isLyricsAvailable, isVideo, isTv, onChange }) => {
     const tab = (id: NowPlayingPanel, label: string) => (
         <Button
             color='inherit'
@@ -188,6 +197,7 @@ const PanelTabs: FC<PanelTabsProps> = ({ panel, isLyricsAvailable, isTv, onChang
         <Box sx={{ display: 'flex', mb: 2, '& > * + *': { marginLeft: '8px' } }}>
             {tab('queue', globalize.translate('LanternUpNext'))}
             {isLyricsAvailable && tab('lyrics', globalize.translate('Lyrics'))}
+            {isVideo && tab('tracks', globalize.translate('LanternAudioAndSubtitles'))}
         </Box>
     );
 };
@@ -230,9 +240,22 @@ function useSpaceToPlayPause() {
     }, []);
 }
 
+/** "Now playing", or the device it plays on when that's another one. */
+function getHeading(state: PlayerSnapshot) {
+    const deviceName = state.isLocalPlayer ? undefined : playbackManager.getPlayerInfo()?.deviceName;
+    return deviceName ? globalize.translate('LanternRemoteVideo', deviceName) : globalize.translate('LanternNowPlaying');
+}
+
+/** Audio and subtitles of a video, chosen on the device that plays it. */
+const TracksPanel: FC<{ isTv: boolean }> = ({ isTv }) => {
+    const info = useVideoPlayer();
+    return <TrackLists info={info} isTv={isTv} />;
+};
+
 interface LayoutProps {
     item: BaseItemDto;
     state: PlayerSnapshot;
+    isVideo: boolean;
     panel?: NowPlayingPanel;
     isLyricsAvailable: boolean;
     setPanel: (panel: NowPlayingPanel | undefined) => void;
@@ -258,13 +281,13 @@ const NO_PAGE_PADDING = '#lanternNowPlayingPage.page { padding-bottom: 0 !import
 
 const scrollerSx = { flexGrow: 1, minHeight: 0, overflowY: 'auto', position: 'relative' } as const;
 
-const DesktopLayout: FC<LayoutProps> = ({ item, state, panel, isLyricsAvailable, setPanel, panelContent }) => (
+const DesktopLayout: FC<LayoutProps> = ({ item, state, isVideo, panel, isLyricsAvailable, setPanel, panelContent }) => (
     <Box data-theme='dark' sx={overlaySx}>
         <Background item={item} isFixed={false} />
         <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', px: '24px', pt: '16px' }}>
             <CloseButton />
             <Typography variant='overline' component='p' sx={{ ml: 1, fontWeight: 700, letterSpacing: '0.12em' }}>
-                {globalize.translate('LanternNowPlaying')}
+                {getHeading(state)}
             </Typography>
         </Box>
         <Box sx={{ position: 'relative', display: 'flex', flexGrow: 1, minHeight: 0, px: '48px', pb: '32px' }}>
@@ -287,7 +310,7 @@ const DesktopLayout: FC<LayoutProps> = ({ item, state, panel, isLyricsAvailable,
                 </Box>
             </Box>
             <Box sx={{ flex: '0 0 clamp(340px, 34vw, 560px)', minWidth: 0, display: 'flex', flexDirection: 'column', ml: '48px' }}>
-                <PanelTabs panel={panel} isLyricsAvailable={isLyricsAvailable} isTv={false} onChange={setPanel} />
+                <PanelTabs panel={panel} isLyricsAvailable={isLyricsAvailable} isVideo={isVideo} isTv={false} onChange={setPanel} />
                 <Box data-queue-scroller sx={{ ...scrollerSx, pr: '8px' }}>
                     {panelContent}
                 </Box>
@@ -296,7 +319,7 @@ const DesktopLayout: FC<LayoutProps> = ({ item, state, panel, isLyricsAvailable,
     </Box>
 );
 
-const MobileLayout: FC<LayoutProps> = ({ item, state, panel, isLyricsAvailable, setPanel, panelContent }) => {
+const MobileLayout: FC<LayoutProps> = ({ item, state, isVideo, panel, isLyricsAvailable, setPanel, panelContent }) => {
     const toggle = (target: NowPlayingPanel) => setPanel(panel === target ? undefined : target);
     return (
         <Box data-theme='dark' sx={{ ...overlaySx, px: '16px', pt: 'env(safe-area-inset-top)', pb: 'calc(16px + env(safe-area-inset-bottom))' }}>
@@ -304,7 +327,7 @@ const MobileLayout: FC<LayoutProps> = ({ item, state, panel, isLyricsAvailable, 
             <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 56, flexShrink: 0 }}>
                 <CloseButton />
                 <Typography variant='overline' component='p' sx={{ fontWeight: 700, letterSpacing: '0.12em' }}>
-                    {globalize.translate('LanternNowPlaying')}
+                    {getHeading(state)}
                 </Typography>
                 <MoreButton item={item} />
             </Box>
@@ -324,11 +347,17 @@ const MobileLayout: FC<LayoutProps> = ({ item, state, panel, isLyricsAvailable, 
                 </Box>
                 <MainControls state={state} layout='mobile' />
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: '12px' }}>
-                    {isLyricsAvailable ? (
+                    {isVideo && (
+                        <PlayerButton label={globalize.translate('LanternAudioAndSubtitles')} isActive={panel === 'tracks'} onClick={() => toggle('tracks')}>
+                            <SubtitlesRounded />
+                        </PlayerButton>
+                    )}
+                    {isLyricsAvailable && (
                         <PlayerButton label={globalize.translate('Lyrics')} isActive={panel === 'lyrics'} onClick={() => toggle('lyrics')}>
                             <LyricsRounded />
                         </PlayerButton>
-                    ) : <Box sx={{ width: 40 }} />}
+                    )}
+                    {!isVideo && !isLyricsAvailable && <Box sx={{ width: 40 }} />}
                     <VolumeControl state={state} isSliderAlwaysShown />
                     <PlayerButton label={globalize.translate('LanternUpNext')} isActive={panel === 'queue'} onClick={() => toggle('queue')}>
                         <QueueMusicRounded />
@@ -339,7 +368,7 @@ const MobileLayout: FC<LayoutProps> = ({ item, state, panel, isLyricsAvailable, 
     );
 };
 
-const TvLayout: FC<LayoutProps & { playRef: RefObject<HTMLButtonElement> }> = ({ item, state, panel, isLyricsAvailable, setPanel, panelContent, playRef }) => (
+const TvLayout: FC<LayoutProps & { playRef: RefObject<HTMLButtonElement> }> = ({ item, state, isVideo, panel, isLyricsAvailable, setPanel, panelContent, playRef }) => (
     <Box
         data-theme='dark'
         // Up and Down stay on the page; Left from the controls still reaches the menu
@@ -378,7 +407,7 @@ const TvLayout: FC<LayoutProps & { playRef: RefObject<HTMLButtonElement> }> = ({
                 </Box>
             </Box>
             <Box sx={{ flex: '0 0 46vw', minWidth: 0, display: 'flex', flexDirection: 'column', ml: '3vw' }}>
-                <PanelTabs panel={panel} isLyricsAvailable={isLyricsAvailable} isTv onChange={setPanel} />
+                <PanelTabs panel={panel} isLyricsAvailable={isLyricsAvailable} isVideo={isVideo} isTv onChange={setPanel} />
                 <Box data-queue-scroller sx={{ ...scrollerSx, px: '8px', py: '4px' }}>
                     {panelContent}
                 </Box>
@@ -419,7 +448,8 @@ const NowPlayingPage: FC = () => {
     const { item } = state;
     const isTv = layout === 'tv';
     const isLyricsAvailable = hasLyrics(item);
-    const activePanel = getActivePanel(panel, isLyricsAvailable, layout);
+    const isVideo = Boolean(item && isVideoItem(item));
+    const activePanel = getActivePanel(panel, isLyricsAvailable, layout, isVideo);
 
     useLeaveWhenStopped(item);
     useSpaceToPlayPause();
@@ -440,10 +470,11 @@ const NowPlayingPage: FC = () => {
     if (!item) {
         content = <NothingPlaying isTv={isTv} />;
     } else {
-        const panelContent = activePanel === 'lyrics' ?
-            <LyricsPanel item={item} positionTicks={state.positionTicks} isTv={isTv} /> :
-            <QueueList queue={queue} isTv={isTv} />;
-        const props: LayoutProps = { item, state, panel: activePanel, isLyricsAvailable, setPanel, panelContent };
+        let panelContent;
+        if (activePanel === 'lyrics') panelContent = <LyricsPanel item={item} positionTicks={state.positionTicks} isTv={isTv} />;
+        else if (activePanel === 'tracks') panelContent = <TracksPanel isTv={isTv} />;
+        else panelContent = <QueueList queue={queue} isTv={isTv} />;
+        const props: LayoutProps = { item, state, isVideo, panel: activePanel, isLyricsAvailable, setPanel, panelContent };
         if (isTv) content = <TvLayout {...props} playRef={playRef} />;
         else if (layout === 'mobile') content = <MobileLayout {...props} />;
         else content = <DesktopLayout {...props} />;

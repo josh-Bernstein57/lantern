@@ -1,11 +1,12 @@
 import type { MediaStream } from '@jellyfin/sdk/lib/generated-client/models/media-stream';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
+import TuneRounded from '@mui/icons-material/TuneRounded';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
-import React, { type FC, useEffect, useRef } from 'react';
+import React, { type FC, type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
 
 import focusManager from 'components/focusManager';
 import { playbackManager } from 'components/playback/playbackmanager';
@@ -25,6 +26,24 @@ const toChoices = (streams: MediaStream[]): Choice[] => streams.map(stream => ({
     index: stream.Index ?? -1,
     label: stream.DisplayTitle || stream.Title || stream.Language || String(stream.Index)
 }));
+
+/** A row of a side panel: full width, highlighted on hover and focus. */
+export const panelRowSx = (isTv: boolean) => ({
+    width: '100%',
+    justifyContent: 'flex-start',
+    gap: 1.5,
+    px: 1.5,
+    py: isTv ? 1.25 : 1,
+    borderRadius: '6px',
+    textAlign: 'left',
+    fontSize: isTv ? '1.15rem' : '0.95rem',
+    '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.08)' },
+    '&.Mui-focusVisible, &:focus-visible': {
+        bgcolor: 'rgba(255, 255, 255, 0.12)',
+        outline: `${isTv ? TV.focusRingWidth : FOCUS_RING_WIDTH}px solid`,
+        outlineColor: 'secondary.main'
+    }
+});
 
 const Section: FC<{
     title: string;
@@ -47,22 +66,9 @@ const Section: FC<{
                             aria-pressed={isSelected}
                             onClick={() => onSelect(choice.index)}
                             sx={{
-                                width: '100%',
-                                justifyContent: 'flex-start',
-                                gap: 1.5,
-                                px: 1.5,
-                                py: isTv ? 1.25 : 1,
-                                borderRadius: '6px',
-                                textAlign: 'left',
-                                fontSize: isTv ? '1.15rem' : '0.95rem',
+                                ...panelRowSx(isTv),
                                 fontWeight: isSelected ? 700 : 400,
-                                color: isSelected ? 'text.primary' : 'text.secondary',
-                                '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.08)' },
-                                '&.Mui-focusVisible, &:focus-visible': {
-                                    bgcolor: 'rgba(255, 255, 255, 0.12)',
-                                    outline: `${isTv ? TV.focusRingWidth : FOCUS_RING_WIDTH}px solid`,
-                                    outlineColor: 'secondary.main'
-                                }
+                                color: isSelected ? 'text.primary' : 'text.secondary'
                             }}
                         >
                             <CheckRounded sx={{ visibility: isSelected ? 'visible' : 'hidden', fontSize: '1.2em' }} />
@@ -75,32 +81,30 @@ const Section: FC<{
     </Box>
 );
 
-interface TrackSheetProps {
-    info: VideoPlayerInfo;
+interface SidePanelProps {
+    title: string;
     onClose: () => void;
     isTv: boolean;
+    children: ReactNode;
 }
 
 /**
- * Audio and subtitles, picked from a panel at the side of the picture. D-pad stays inside while it's open
- * (focuscontainer); the page closes it on Back.
+ * A panel at the side of the picture. D-pad stays inside while it's open (focuscontainer), starting on the selected
+ * row; the page closes it on Back.
  */
-const TrackSheet: FC<TrackSheetProps> = ({ info, onClose, isTv }) => {
+export const SidePanel: FC<SidePanelProps> = ({ title, onClose, isTv, children }) => {
     const ref = useRef<HTMLDivElement>(null);
-    const { player } = info;
 
     useEffect(() => {
         const selected = ref.current?.querySelector<HTMLElement>('[data-selected]') ?? ref.current?.querySelector<HTMLElement>('button');
         if (selected) focusManager.focus(selected);
     }, []);
 
-    const subtitleChoices = [ OFF, ...toChoices(info.subtitleTracks) ];
-
     return (
         <Box
             ref={ref}
             role='dialog'
-            aria-label={`${globalize.translate('Audio')} / ${globalize.translate('Subtitles')}`}
+            aria-label={title}
             className='focuscontainer'
             onClick={event => event.stopPropagation()}
             sx={{
@@ -120,7 +124,7 @@ const TrackSheet: FC<TrackSheetProps> = ({ info, onClose, isTv }) => {
         >
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                 <Typography component='h2' sx={{ flexGrow: 1, fontSize: isTv ? '1.6rem' : '1.25rem', fontWeight: 700 }}>
-                    {globalize.translate('Audio')} / {globalize.translate('Subtitles')}
+                    {title}
                 </Typography>
                 {!isTv && (
                     <IconButton aria-label={globalize.translate('ButtonClose')} onClick={onClose} color='inherit'>
@@ -128,7 +132,16 @@ const TrackSheet: FC<TrackSheetProps> = ({ info, onClose, isTv }) => {
                     </IconButton>
                 )}
             </Box>
+            {children}
+        </Box>
+    );
+};
 
+/** The audio, subtitle and secondary subtitle choices of the playing video, on whichever device plays it. */
+export const TrackLists: FC<{ info: VideoPlayerInfo; isTv: boolean }> = ({ info, isTv }) => {
+    const { player } = info;
+    return (
+        <>
             {info.audioTracks.length > 0 && (
                 <Section
                     title={globalize.translate('Audio')}
@@ -142,7 +155,7 @@ const TrackSheet: FC<TrackSheetProps> = ({ info, onClose, isTv }) => {
             )}
             <Section
                 title={globalize.translate('Subtitles')}
-                choices={subtitleChoices}
+                choices={[ OFF, ...toChoices(info.subtitleTracks) ]}
                 selected={info.subtitleIndex}
                 onSelect={index => {
                     if (index !== info.subtitleIndex) playbackManager.setSubtitleStreamIndex(index, player);
@@ -160,9 +173,27 @@ const TrackSheet: FC<TrackSheetProps> = ({ info, onClose, isTv }) => {
                     isTv={isTv}
                 />
             )}
-
-        </Box>
+        </>
     );
 };
+
+interface TrackSheetProps {
+    info: VideoPlayerInfo;
+    onClose: () => void;
+    /** Quality, speed, aspect ratio and the rest: the existing settings menu. */
+    onOpenSettings: (event: MouseEvent<HTMLElement>) => void;
+    isTv: boolean;
+}
+
+/** Audio and subtitles, picked from a panel at the side of the picture, with the way to quality and speed under them. */
+const TrackSheet: FC<TrackSheetProps> = ({ info, onClose, onOpenSettings, isTv }) => (
+    <SidePanel title={globalize.translate('LanternAudioAndSubtitles')} onClose={onClose} isTv={isTv}>
+        <TrackLists info={info} isTv={isTv} />
+        <ButtonBase onClick={onOpenSettings} sx={{ ...panelRowSx(isTv), mt: 'auto', color: 'text.secondary' }}>
+            <TuneRounded sx={{ fontSize: '1.2em' }} />
+            {globalize.translate('LanternQualityAndMore')}
+        </ButtonBase>
+    </SidePanel>
+);
 
 export default TrackSheet;

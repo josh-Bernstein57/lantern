@@ -17,12 +17,12 @@ const LegacyQueue = () => (
 );
 
 /**
- * Now playing. With the Lantern interface on, Lantern's full-screen player; the existing page otherwise, and for a
- * video playing on another device, whose remote control (subtitles, audio tracks, navigation) only that page has.
+ * Now playing, and the remote control of a video playing on another device. With the Lantern interface on, Lantern's
+ * full-screen player; the existing page otherwise, and for live TV on another device (its channel controls are there).
  */
 const Queue = () => {
-    const mediaType = usePlayerSelector(state => state.item?.MediaType);
-    if (!layoutManager.lantern || mediaType === 'Video') return <LegacyQueue />;
+    const isLiveTv = usePlayerSelector(state => state.item?.Type === 'TvChannel' || state.item?.Type === 'Program');
+    if (!layoutManager.lantern || isLiveTv) return <LegacyQueue />;
     return <NowPlayingPage />;
 };
 
