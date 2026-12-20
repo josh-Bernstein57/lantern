@@ -1,6 +1,6 @@
 # Lantern — Design Plan
 
-Status: Phase 4 merged to `main`; Phase 5 built (branch `phase-5/playback`: mini-player, Now playing and queue, video controls, remote and media keys); Phases 3, 4 and 5 awaiting TV-rig walkthrough · Repo: https://github.com/josh-Bernstein57/lantern · Based on upstream `jellyfin-web` 13.0.0 (commit `3bd64bb1`, 2026-12-14)
+Status: Phases 4 and 5 merged to `main` (Phase 5: mini-player, Now playing and queue, video controls, remote and media keys); Phases 3, 4 and 5 awaiting TV-rig walkthrough · Repo: https://github.com/josh-Bernstein57/lantern · Based on upstream `jellyfin-web` 13.0.0 (commit `3bd64bb1`, 2026-12-14)
 
 **Lantern** is an independent fork of `jellyfin-web`. It aims to give Jellyfin's web client a modern, cohesive, cinematic UI while
 staying compatible with stock Jellyfin servers and staying close enough to upstream
