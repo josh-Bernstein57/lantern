@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box/Box';
 import Fade from '@mui/material/Fade/Fade';
-import React, { useRef, type FC, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useRef, type FC, useEffect, useState } from 'react';
 
 import RemotePlayButton from 'apps/modern/components/AppToolbar/RemotePlayButton';
 import SyncPlayButton from 'apps/modern/components/AppToolbar/SyncPlayButton';
@@ -10,10 +10,17 @@ import { EventType } from 'constants/eventType';
 import Events, { type Event } from 'utils/events';
 import Typography from '@mui/material/Typography';
 
+import { usePlayerSelector } from 'apps/modern/features/lantern/player/playerStore';
+import { usesLanternVideoOsd } from 'apps/modern/features/lantern/player/video/videoOsd';
+import layoutManager from 'components/layoutManager';
+
+const LanternVideoPage = lazy(() => import('apps/modern/features/lantern/player/video/VideoOsdPage')
+    .then(({ LanternVideoPage: Component }) => ({ default: Component })));
+
 /**
  * Video player page component that renders mui controls for the top controls and the legacy view for everything else.
  */
-const VideoPage: FC = () => {
+const LegacyVideoPage: FC = () => {
     const documentRef = useRef<Document>(document);
     const [ isVisible, setIsVisible ] = useState(true);
     const [ videoTitle, setVideoTitle ] = useState<string>('');
@@ -86,6 +93,21 @@ const VideoPage: FC = () => {
                 isThemeMediaSupported
             />
         </>
+    );
+};
+
+/**
+ * The video player: Lantern's controls with the Lantern interface on (the existing page with it off, and for live TV,
+ * whose programme-time controls only that page has).
+ */
+const VideoPage: FC = () => {
+    const isLanternItem = usePlayerSelector(state => usesLanternVideoOsd(state.item));
+
+    if (!layoutManager.lantern || !isLanternItem) return <LegacyVideoPage />;
+    return (
+        <Suspense fallback={null}>
+            <LanternVideoPage />
+        </Suspense>
     );
 };
 

@@ -252,6 +252,11 @@ export const playerActions = {
         playbackManager.seek(ticks, currentPlayer);
         if (snapshot.isPaused) playbackManager.playPause(currentPlayer);
     },
+    /** To a position, in ticks, leaving it paused or playing (the video scrubber). */
+    seek: (ticks: number) => {
+        playbackManager.seek(ticks, currentPlayer);
+        emit({ ...snapshot, positionTicks: ticks });
+    },
     /** Forward or back by some seconds, within the track (the TV seek bar). */
     seekBy: (seconds: number) => {
         const { positionTicks, runtimeTicks } = snapshot;
