@@ -6,6 +6,7 @@ export const NavId = {
     Home: 'home',
     Search: 'search',
     MyList: 'mylist',
+    NowPlaying: 'nowplaying',
     Settings: 'settings'
 } as const;
 
@@ -26,6 +27,7 @@ export function getCurrentNavId({ pathname, searchParams, views, ancestorLibrary
         return searchParams.get('tab') === '1' ? NavId.MyList : NavId.Home;
     }
     if (pathname === '/search') return NavId.Search;
+    if (pathname === '/queue') return NavId.NowPlaying;
     if (pathname.startsWith('/mypreferences') || pathname === '/userprofile') return NavId.Settings;
 
     if (searchParams.get('collectionType') === CollectionType.Livetv) {

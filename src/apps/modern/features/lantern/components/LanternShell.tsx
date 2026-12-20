@@ -1,4 +1,5 @@
 import BookmarkRounded from '@mui/icons-material/BookmarkRounded';
+import GraphicEqRounded from '@mui/icons-material/GraphicEqRounded';
 import HomeRounded from '@mui/icons-material/HomeRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import SettingsRounded from '@mui/icons-material/SettingsRounded';
@@ -21,6 +22,7 @@ import { useUserViews } from 'hooks/api/useUserViews';
 import globalize from 'lib/globalize';
 
 import NowPlayingBar from '../player/NowPlayingBar';
+import { useTvNowPlaying } from '../player/useTvNowPlaying';
 import { getCurrentNavId, MY_LIST_HREF, NavId } from '../utils/navigation';
 
 /** Libraries in the mobile tab bar, beside Home, Search and My List (five tabs at most). */
@@ -71,6 +73,7 @@ const LanternShell: FC<PropsWithChildren> = ({ children }) => {
     const selectedId = getCurrentNavId({ pathname: location.pathname, searchParams, views, ancestorLibraryId });
     // Home opens with a full-bleed billboard, so the bar lies over it there
     const isHome = location.pathname === '/home' && searchParams.get('tab') !== '1';
+    const isMusicPlaying = useTvNowPlaying(layout === 'tv', location.pathname);
 
     const nav = useMemo(() => {
         const home: NavItem = { id: NavId.Home, label: globalize.translate('Home'), icon: <HomeRounded />, href: '#/home' };
@@ -82,15 +85,19 @@ const LanternShell: FC<PropsWithChildren> = ({ children }) => {
             icon: <LibraryIcon item={view} />,
             href: appRouter.getRouteUrl(view, { context: view.CollectionType })
         }));
+        // TV has no mini-player: while music plays, the rail leads back to it
+        const nowPlaying: NavItem[] = isMusicPlaying ? [
+            { id: NavId.NowPlaying, label: globalize.translate('LanternNowPlaying'), icon: <GraphicEqRounded />, href: '#/queue' }
+        ] : [];
         const settings: NavItem = { id: NavId.Settings, label: globalize.translate('Settings'), icon: <SettingsRounded />, href: '#/mypreferencesmenu' };
 
         return {
             // Desktop has a search button in the bar; TV has no bar, so Search goes in the rail
-            items: layout === 'tv' ? [ home, search, ...libraries, myList ] : [ home, ...libraries, myList ],
+            items: layout === 'tv' ? [ home, ...nowPlaying, search, ...libraries, myList ] : [ home, ...libraries, myList ],
             mobileItems: [ home, search, ...libraries.slice(0, MOBILE_LIBRARY_TABS), myList ],
             secondaryItems: layout === 'tv' ? [ settings ] : []
         };
-    }, [ layout, views ]);
+    }, [ isMusicPlaying, layout, views ]);
 
     const topBar = layout === 'mobile' ? (
         <>

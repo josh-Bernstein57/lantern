@@ -19,6 +19,7 @@ describe('getCurrentNavId', () => {
         expect(current('/home')).toBe(NavId.Home);
         expect(current('/home?tab=1')).toBe(NavId.MyList);
         expect(current('/search?query=x')).toBe(NavId.Search);
+        expect(current('/queue')).toBe(NavId.NowPlaying);
         expect(current('/mypreferencesdisplay?userId=u')).toBe(NavId.Settings);
     });
 

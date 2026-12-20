@@ -16,6 +16,8 @@ export const ASYNC_USER_ROUTES: AsyncRoute[] = [
     { path: 'mixed', type: AppType.Modern },
     { path: 'mypreferencesdisplay', page: 'user/display', type: AppType.Modern },
     { path: 'mypreferencesmenu', page: 'user/settings' },
+    // Lantern's Now playing; the existing page with the interface off (see routes/queue)
+    { path: 'queue', type: AppType.Modern },
     { path: 'quickconnect', page: 'quickConnect' },
     { path: 'search' },
     { path: 'tv', page: 'shows', type: AppType.Modern },

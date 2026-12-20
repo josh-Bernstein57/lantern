@@ -103,3 +103,18 @@ export function getLogoImage(api: Api | undefined, item: BaseItemDto, maxWidth: 
     const image = own(item, ImageType.Logo) ?? source(item.ParentLogoItemId, ImageType.Logo, item.ParentLogoImageTag);
     return api && image ? toItemImage(api, item, image, maxWidth) : undefined;
 }
+
+/**
+ * A small copy of the square artwork that the server blurs, for a background that's cheap to draw: blurring a
+ * large image in the browser is too slow for TVs.
+ */
+export function getBlurredImage(api: Api | undefined, item: BaseItemDto, maxWidth = 160, blur = 12) {
+    const image = getImageSources(item, 'square')[0];
+    if (!api || !image) return undefined;
+    return getImageApi(api).getItemImageUrlById(image.itemId, image.type, {
+        tag: image.tag,
+        maxWidth,
+        blur,
+        quality: 80
+    });
+}

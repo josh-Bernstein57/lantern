@@ -37,14 +37,5 @@ export const LEGACY_USER_ROUTES: LegacyRoute[] = [
             controller: 'user/subtitles/index',
             view: 'user/subtitles/index.html'
         }
-    }, {
-        path: 'queue',
-        pageProps: {
-            controller: 'playback/queue/index',
-            view: 'playback/queue/index.html',
-            isFullscreen: true,
-            isNowPlayingBarEnabled: false,
-            isThemeMediaSupported: true
-        }
     }
 ];

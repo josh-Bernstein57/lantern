@@ -221,6 +221,14 @@ export function usePlayerState() {
     return useSyncExternalStore(subscribe, getSnapshot);
 }
 
+/**
+ * One value from the player's state, for components that would otherwise redraw on every position update. The
+ * selector must return a plain value (or the same object) for unchanged state.
+ */
+export function usePlayerSelector<T>(selector: (state: PlayerSnapshot) => T) {
+    return useSyncExternalStore(subscribe, () => selector(getSnapshot()));
+}
+
 /** The controls, applied to the current player. */
 export const playerActions = {
     playPause: () => playbackManager.playPause(currentPlayer),
@@ -239,6 +247,19 @@ export const playerActions = {
         playbackManager.previousTrack(player);
     },
     seekPercent: (percent: number) => playbackManager.seekPercent(percent, currentPlayer),
+    /** To a position, in ticks (a lyric line); playing again if paused. */
+    seekTo: (ticks: number) => {
+        playbackManager.seek(ticks, currentPlayer);
+        if (snapshot.isPaused) playbackManager.playPause(currentPlayer);
+    },
+    /** Forward or back by some seconds, within the track (the TV seek bar). */
+    seekBy: (seconds: number) => {
+        const { positionTicks, runtimeTicks } = snapshot;
+        if (!runtimeTicks) return;
+        const target = Math.max(0, Math.min(runtimeTicks - 10_000_000, positionTicks + seconds * 10_000_000));
+        playbackManager.seek(target, currentPlayer);
+        emit({ ...snapshot, positionTicks: target });
+    },
     toggleMute: () => playbackManager.toggleMute(undefined, currentPlayer),
     setVolume: (volume: number) => playbackManager.setVolume(volume, currentPlayer),
     cycleRepeat: () => playbackManager.setRepeatMode(getNextRepeatMode(snapshot.repeatMode), currentPlayer),
