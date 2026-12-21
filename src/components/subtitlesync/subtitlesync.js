@@ -1,6 +1,8 @@
 
 import { playbackManager } from '../playback/playbackmanager';
 import layoutManager from '../layoutManager';
+import 'elements/emby-slider/emby-slider';
+import 'elements/emby-button/paper-icon-button-light';
 import template from './subtitlesync.template.html';
 import './subtitlesync.scss';
 

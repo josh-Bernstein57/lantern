@@ -24,3 +24,8 @@ config.json
 
 # storybook
 storybook-static
+
+# browser tests
+e2e/.data
+test-results
+playwright-report

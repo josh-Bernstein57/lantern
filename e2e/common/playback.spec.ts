@@ -1,0 +1,108 @@
+import type { Page } from '@playwright/test';
+
+import { expect, type Library, type LanternOptions, playing, position, test, video } from '../fixtures';
+
+/** Brings the controls up the way each layout does. */
+const showControls = async (page: Page, layout: LanternOptions['layout']) => {
+    const pause = page.getByRole('button', { name: /^(Pause|Play)$/ });
+    for (let i = 0; i < 3 && !await pause.isVisible(); i++) {
+        if (layout === 'desktop') {
+            await page.mouse.move(400 + i * 50, 300);
+            await page.mouse.move(430 + i * 50, 340);
+        } else if (layout === 'mobile') {
+            await page.touchscreen.tap(195, 250);
+        } else {
+            await page.keyboard.press('ArrowRight');
+        }
+        await page.waitForTimeout(400);
+    }
+    await expect(pause).toBeVisible();
+};
+
+const play = async (page: Page, library: Library, name: string) => {
+    const film = await library.find(name);
+    await page.goto(`/web/#/details?id=${film.Id}`);
+    await page.getByRole('button', { name: /^(Play|Resume)/ }).first().click();
+    await playing(page);
+    return film;
+};
+
+test('switches audio and subtitles', async ({ page, library, layout }) => {
+    await play(page, library, 'Harbour Lights');
+    await showControls(page, layout);
+    await page.getByRole('button', { name: 'Audio and subtitles' }).click();
+    const panel = page.getByRole('dialog', { name: 'Audio and subtitles' });
+    await expect(panel.getByRole('button', { name: /English/ }).first()).toHaveAttribute('aria-pressed', 'true');
+
+    await panel.getByRole('button', { name: /French - AAC/ }).click();
+    await expect(panel.getByRole('button', { name: /French - AAC/ })).toHaveAttribute('aria-pressed', 'true');
+    await playing(page);
+
+    await panel.getByRole('button', { name: /English.*SUBRIP/i }).click();
+    await expect(page.getByText(/^eng line \d+$/)).toBeVisible();
+    await playing(page);
+});
+
+test('jumps to a chapter from the list', async ({ page, library, layout }) => {
+    test.skip(layout === 'mobile', 'phones have chapter marks on the bar only');
+    await play(page, library, 'Harbour Lights');
+    await showControls(page, layout);
+    await page.getByRole('button', { name: 'Scenes' }).click();
+    const panel = page.getByRole('dialog', { name: 'Scenes' });
+    await expect(panel.getByRole('button')).toHaveCount(layout === 'tv' ? 4 : 5);
+    await expect.poll(() => panel.locator('img').first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await panel.getByRole('button', { name: /Storm/ }).click();
+    await expect.poll(() => position(page)).toBeGreaterThan(299);
+});
+
+test('remembers where you stopped and resumes there', async ({ page, library, layout }) => {
+    const film = await play(page, library, 'Harbour Lights');
+    await video(page).evaluate((element: HTMLVideoElement) => {
+        element.currentTime = 200;
+    });
+    await expect.poll(() => position(page)).toBeGreaterThan(201);
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Harbour Lights' })).toBeVisible();
+    await expect.poll(async () => (await library.userData(film.Id)).PlaybackPositionTicks / 1e7).toBeGreaterThan(195);
+    await page.getByRole('button', { name: /^Resume/ }).first().click();
+    await playing(page);
+    await expect.poll(() => position(page)).toBeGreaterThan(195);
+    await showControls(page, layout);
+});
+
+test('plays a 4K HDR film the browser needs converted', async ({ page, library }) => {
+    test.slow();
+    await play(page, library, 'Night Signal');
+});
+
+test('offers to skip the intro', async ({ page, library, layout }) => {
+    const episode = await library.episode('Lighthouse Keepers', 1, 1);
+    // The server only has segments from plugins, so answer for one
+    await page.route('**/MediaSegments/**', route => route.fulfill({ json: { Items: [ {
+        Id: '00000000000000000000000000000001', ItemId: episode.Id, Type: 'Intro', StartTicks: 20_000_000, EndTicks: 300_000_000
+    } ], TotalRecordCount: 1, StartIndex: 0 } }));
+    await page.addInitScript(() => localStorage.setItem('segmentTypeAction__Intro', 'AskToSkip'));
+    await page.goto(`/web/#/details?id=${episode.Id}`);
+    await page.getByRole('button', { name: /^(Play|Resume)/ }).first().click();
+    await playing(page);
+    const skip = page.getByRole('button', { name: /Skip Intro/i });
+    await expect(skip).toBeVisible();
+    if (layout === 'tv') await page.keyboard.press('Enter');
+    else await skip.click();
+    await expect.poll(() => position(page)).toBeGreaterThan(29);
+});
+
+test('counts down to the next episode', async ({ page, library }) => {
+    const episode = await library.episode('Lighthouse Keepers', 1, 1);
+    await page.goto(`/web/#/details?id=${episode.Id}`);
+    await page.getByRole('button', { name: /^(Play|Resume)/ }).first().click();
+    await playing(page);
+    await video(page).evaluate((element: HTMLVideoElement) => {
+        element.currentTime = 100;
+    });
+    await expect(page.locator('.upNextContainer')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.upNextContainer')).toContainText('S01E02');
+    await page.locator('.upNextContainer').getByRole('button', { name: /Start Now/i }).click();
+    await expect(page.getByText(/Episode S01E02/).first()).toBeAttached();
+    await playing(page);
+});

@@ -1,0 +1,4 @@
+[
+    { "name": "keeper", "password": "lantern-test-keeper" },
+    { "name": "guest", "password": "lantern-test-guest" }
+]
