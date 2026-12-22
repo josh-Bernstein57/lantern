@@ -1,7 +1,6 @@
 /// <reference types="vitest" />
 /// <reference types="vite/client" />
 import { defineConfig } from 'vite';
-import { configDefaults } from 'vitest/config';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
 export default defineConfig({
@@ -10,8 +9,8 @@ export default defineConfig({
         coverage: {
             include: [ 'src' ]
         },
-        // e2e/ has browser tests, which Playwright runs
-        exclude: [ ...configDefaults.exclude, 'e2e/**' ],
+        // Not e2e/: those are browser tests, which Playwright runs
+        dir: 'src',
         environment: 'jsdom',
         restoreMocks: true,
         setupFiles: [ 'src/test/setup.ts' ]
