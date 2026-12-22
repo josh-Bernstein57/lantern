@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { api, HOST, signIn, USERS } from '../server/jellyfin.mjs';
+import { api, BASE, HOST, signIn, USERS } from '../server/jellyfin.mjs';
 import { expect, Library, openFresh, signInDevice, test } from '../fixtures';
 import { HELPERS_PORT, SEERR_KEY, startHelpers } from './helpers.mjs';
 
@@ -144,7 +144,7 @@ test('makes subtitles for a film without any', async ({ library }) => {
     }, { timeout: 30_000 }).toEqual([ 'eng' ]);
     const { MediaStreams } = await library.call(`/Items/${film.Id}?userId=${library.session.userId}`);
     const made = MediaStreams.find((stream: { Type: string }) => stream.Type === 'Subtitle');
-    const text = await (await fetch(`http://${HOST}:${process.env.E2E_PORT}/Videos/${film.Id}/${film.Id}/Subtitles/${made.Index}/0/Stream.srt?ApiKey=${token}`)).text();
+    const text = await (await fetch(`${BASE}/Videos/${film.Id}/${film.Id}/Subtitles/${made.Index}/0/Stream.srt?ApiKey=${token}`)).text();
     expect(text).toContain('Then we leave.');
     // Notes of the model's, not something said
     expect(text).not.toContain('Music');
