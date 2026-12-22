@@ -15,11 +15,9 @@ import markdownIt from 'markdown-it';
 import React, { type FC, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import brandBanner from 'assets/img/brand/banner-light.svg';
 import { getBrandingOptionsQuery } from 'apps/dashboard/features/branding/api/useBrandingOptions';
 import { appHost } from 'components/apphost';
 import focusManager from 'components/focusManager';
-import Page from 'components/Page';
 import { useLayoutMode } from 'components/ui';
 import { AppFeature } from 'constants/appFeature';
 import { SPLASHSCREEN_URL } from 'constants/branding';
@@ -28,41 +26,15 @@ import { getQuickConnectEnabledQuery } from 'hooks/useQuickConnect';
 import globalize from 'lib/globalize';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import appSettings from 'scripts/settings/appSettings';
-import { FOCUS_RING_WIDTH, TV } from 'themes/lantern/tokens';
 import Dashboard from 'utils/dashboard';
 
+import SessionCard, { focusSx } from './SessionCard';
 import { finishSignIn, getSignInError, getTargetUrl, SIGN_IN_ERROR_KEYS, signInByName, startQuickConnect } from './signIn';
 
 const domPurify = createDOMPurify();
 
 /** What the card shows: the people to pick from, a password for one of them, a name and password, or a Quick Connect code. */
 type Mode = 'users' | 'password' | 'manual' | 'quick';
-
-const fill = { position: 'absolute', inset: 0 } as const;
-
-/** The server's splash screen (when it has one turned on), blurred and darkened; plain dark otherwise. */
-const Backdrop: FC<{ url?: string; isTv: boolean }> = ({ url, isTv }) => (
-    <Box aria-hidden sx={{ ...fill, position: 'fixed', bgcolor: '#000', overflow: 'hidden', zIndex: 0 }}>
-        {url && (
-            <Box
-                component='img'
-                src={url}
-                alt=''
-                // Blurring a full-screen picture is too much for older TVs; there it's only darkened
-                sx={{ ...fill, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.6, filter: isTv ? 'none' : 'blur(24px)', transform: 'scale(1.1)' }}
-            />
-        )}
-        <Box sx={{ ...fill, backgroundImage: 'radial-gradient(ellipse at top, rgba(255, 176, 64, 0.12), transparent 60%), linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.85))' }} />
-    </Box>
-);
-
-const focusSx = (isTv: boolean) => ({
-    '&.Mui-focusVisible, &:focus-visible': {
-        outline: `${isTv ? TV.focusRingWidth : FOCUS_RING_WIDTH}px solid`,
-        outlineColor: 'secondary.main',
-        outlineOffset: '4px'
-    }
-});
 
 /** A person to sign in as: their picture large and round, their name under it. */
 const UserTile: FC<{ user: UserDto; imageUrl?: string; size: number; isTv: boolean; onClick?: () => void; tileRef?: React.Ref<HTMLButtonElement> }> = ({
@@ -272,6 +244,7 @@ function useSignIn(serverId: string | undefined, targetUrl: string, onFailed: ()
             const result = await signInByName(serverId, username, password);
             await finishSignIn(result, targetUrl);
         } catch (err) {
+            console.error('[Lantern sign-in] failed', err);
             onFailed();
             setError(globalize.translate(SIGN_IN_ERROR_KEYS[getSignInError(err)]));
         } finally {
@@ -424,48 +397,29 @@ const LoginPage: FC = () => {
     const heading = getHeading(shownMode);
 
     return (
-        <Page id='lanternLoginPage' className='lanternLoginPage' title={globalize.translate('ButtonSignIn')} isBackButtonEnabled={false}>
-            <Box data-theme='dark' sx={{ position: 'relative', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'text.primary', px: 2, py: 6 }}>
-                <Backdrop url={splashUrl} isTv={isTv} />
-                <Box
-                    sx={{
-                        position: 'relative',
-                        width: shownMode === 'users' ? 'min(880px, 100%)' : 'min(480px, 100%)',
-                        bgcolor: 'rgba(16, 16, 16, 0.78)',
-                        borderRadius: '16px',
-                        boxShadow: '0 24px 80px rgba(0, 0, 0, 0.6)',
-                        px: { xs: 3, sm: 6 },
-                        py: { xs: 4, sm: 5 }
-                    }}
-                >
-                    <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
-                        <Box component='img' src={brandBanner} alt='Lantern' sx={{ height: isTv ? 56 : 44 }} />
-                    </Box>
-                    <Typography component='h1' sx={{ textAlign: 'center', fontWeight: 800, fontSize: isTv ? '2rem' : '1.6rem', mb: 3 }}>
-                        {heading}
-                    </Typography>
+        <SessionCard
+            id='lanternLoginPage'
+            title={globalize.translate('ButtonSignIn')}
+            heading={heading}
+            error={error}
+            backdropUrl={splashUrl}
+            isWide={shownMode === 'users'}
+        >
+            {body}
 
-                    {error && (
-                        <Typography role='alert' sx={{ textAlign: 'center', color: 'error.light', mb: 2 }}>{error}</Typography>
-                    )}
-
-                    {body}
-
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1, mt: 3 }}>
-                        <Button color='inherit' sx={{ opacity: 0.75, ...focusSx(isTv) }} onClick={() => Dashboard.navigate('forgotpassword')}>
-                            {globalize.translate('ButtonForgotPassword')}
-                        </Button>
-                        {appHost.supports(AppFeature.MultiServer) && (
-                            <Button color='inherit' sx={{ opacity: 0.75, ...focusSx(isTv) }} onClick={() => Dashboard.selectServer()}>
-                                {globalize.translate('ButtonChangeServer')}
-                            </Button>
-                        )}
-                    </Box>
-
-                    <Disclaimer markdown={branding?.LoginDisclaimer} isTv={isTv} />
-                </Box>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1, mt: 3 }}>
+                <Button color='inherit' sx={{ opacity: 0.75, ...focusSx(isTv) }} onClick={() => Dashboard.navigate('forgotpassword')}>
+                    {globalize.translate('ButtonForgotPassword')}
+                </Button>
+                {appHost.supports(AppFeature.MultiServer) && (
+                    <Button color='inherit' sx={{ opacity: 0.75, ...focusSx(isTv) }} onClick={() => Dashboard.selectServer()}>
+                        {globalize.translate('ButtonChangeServer')}
+                    </Button>
+                )}
             </Box>
-        </Page>
+
+            <Disclaimer markdown={branding?.LoginDisclaimer} isTv={isTv} />
+        </SessionCard>
     );
 };
 

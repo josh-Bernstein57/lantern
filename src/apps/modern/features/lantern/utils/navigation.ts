@@ -28,7 +28,7 @@ export function getCurrentNavId({ pathname, searchParams, views, ancestorLibrary
     }
     if (pathname === '/search') return NavId.Search;
     if (pathname === '/queue') return NavId.NowPlaying;
-    if (pathname.startsWith('/mypreferences') || pathname === '/userprofile') return NavId.Settings;
+    if (pathname.startsWith('/mypreferences') || pathname === '/userprofile' || pathname === '/quickconnect') return NavId.Settings;
 
     if (searchParams.get('collectionType') === CollectionType.Livetv) {
         return views.find(view => view.CollectionType === CollectionType.Livetv)?.Id ?? undefined;

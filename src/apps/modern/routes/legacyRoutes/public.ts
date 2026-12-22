@@ -1,25 +1,4 @@
 import { LegacyRoute } from '../../../../components/router/LegacyRoute';
 
-export const LEGACY_PUBLIC_ROUTES: LegacyRoute[] = [
-    {
-        path: 'addserver',
-        pageProps: {
-            controller: 'session/addServer/index',
-            view: 'session/addServer/index.html'
-        }
-    },
-    {
-        path: 'selectserver',
-        pageProps: {
-            controller: 'session/selectServer/index',
-            view: 'session/selectServer/index.html'
-        }
-    },
-    {
-        path: 'forgotpasswordpin',
-        pageProps: {
-            controller: 'session/resetPassword/index',
-            view: 'session/resetPassword/index.html'
-        }
-    }
-];
+// All of them have moved to asyncRoutes
+export const LEGACY_PUBLIC_ROUTES: LegacyRoute[] = [];

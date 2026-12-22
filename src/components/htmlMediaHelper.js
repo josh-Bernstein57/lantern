@@ -1,4 +1,3 @@
-import { Events as HlsEvents, ErrorTypes as HlsErrorTypes } from 'hls.js/dist/hls.js';
 
 import appSettings from '../scripts/settings/appSettings';
 import browser from '../scripts/browser';
@@ -22,6 +21,19 @@ export function getCrossOriginValue(mediaSource) {
 
     return 'anonymous';
 }
+
+// hls.js's own names, checked against it in htmlMediaHelper.test.ts. Importing them would load all of hls.js (600 KB)
+// at startup, long before the players import it for a video that needs it.
+/* eslint-disable @typescript-eslint/naming-convention */
+export const HlsEvents = {
+    MANIFEST_PARSED: 'hlsManifestParsed',
+    ERROR: 'hlsError'
+};
+export const HlsErrorTypes = {
+    NETWORK_ERROR: 'networkError',
+    MEDIA_ERROR: 'mediaError'
+};
+/* eslint-enable @typescript-eslint/naming-convention */
 
 function canPlayNativeHls() {
     const media = document.createElement('video');

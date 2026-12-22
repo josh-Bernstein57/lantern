@@ -14,12 +14,17 @@ export const ASYNC_USER_ROUTES: AsyncRoute[] = [
     { path: 'boxsets', type: AppType.Modern },
     { path: 'playlists', type: AppType.Modern },
     { path: 'mixed', type: AppType.Modern },
+    // Lantern's settings, one page at the existing addresses; the existing pages with the interface off (see routes/user)
+    { path: 'mypreferencescontrols', page: 'user/controls', type: AppType.Modern },
     { path: 'mypreferencesdisplay', page: 'user/display', type: AppType.Modern },
-    { path: 'mypreferencesmenu', page: 'user/settings' },
+    { path: 'mypreferenceshome', page: 'user/home', type: AppType.Modern },
+    { path: 'mypreferencesmenu', page: 'user/menu', type: AppType.Modern },
+    { path: 'mypreferencesplayback', page: 'user/playback', type: AppType.Modern },
+    { path: 'mypreferencessubtitles', page: 'user/subtitles', type: AppType.Modern },
+    { path: 'quickconnect', page: 'user/quickconnect', type: AppType.Modern },
+    { path: 'userprofile', page: 'user/profile', type: AppType.Modern },
     // Lantern's Now playing; the existing page with the interface off (see routes/queue)
     { path: 'queue', type: AppType.Modern },
-    { path: 'quickconnect', page: 'quickConnect' },
     { path: 'search' },
-    { path: 'tv', page: 'shows', type: AppType.Modern },
-    { path: 'userprofile', page: 'user/userprofile' }
+    { path: 'tv', page: 'shows', type: AppType.Modern }
 ];

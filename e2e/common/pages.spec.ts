@@ -20,14 +20,22 @@ const PAGES: { name: string, path: (id: (name: string, type?: string) => Promise
     { name: 'search', path: () => '#/search' },
     { name: 'film', path: async id => `#/details?id=${await id('Harbour Lights')}` },
     { name: 'show', path: async id => `#/details?id=${await id('Lighthouse Keepers', 'Series')}` },
-    { name: 'album', path: async id => `#/details?id=${await id('Low Water', 'MusicAlbum')}` }
+    { name: 'album', path: async id => `#/details?id=${await id('Low Water', 'MusicAlbum')}` },
+    { name: 'settings', path: () => '#/mypreferencesmenu' },
+    { name: 'settings-display', path: () => '#/mypreferencesdisplay' },
+    { name: 'settings-home', path: () => '#/mypreferenceshome' },
+    { name: 'settings-playback', path: () => '#/mypreferencesplayback' },
+    { name: 'settings-subtitles', path: () => '#/mypreferencessubtitles' },
+    { name: 'settings-quickconnect', path: () => '#/quickconnect' }
 ];
 
 for (const { name, path } of PAGES) {
     test(`${name}: fits the screen and is accessible`, async ({ page, library }) => {
         if (name === 'my-list') await library.setUserData((await library.find('Harbour Lights')).Id, { IsFavorite: true });
         await page.goto(`/web/${await path(async (item, type) => (await library.find(item, type)).Id)}`);
-        await expect(page.getByRole('main').or(page.locator('[role=main]')).first()).toBeVisible();
+        // My List is still the existing page, whose content leaves its <main> without a height
+        const shown = name === 'my-list' ? page.getByText('Harbour Lights').first() : page.getByRole('main').or(page.locator('[role=main]')).first();
+        await expect(shown).toBeVisible();
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1000);
         await page.screenshot({ path: test.info().outputPath('page.png') });

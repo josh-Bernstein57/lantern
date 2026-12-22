@@ -104,7 +104,7 @@ const setUp = async folder => {
     for (const user of others) {
         const { Id } = await api('/Users/New', { method: 'POST', token, body: { Name: user.name, Password: user.password } });
         const { Policy } = await api(`/Users/${Id}`, { token });
-        await api(`/Users/${Id}/Policy`, { method: 'POST', token, body: { ...Policy, EnableRemoteControlOfOtherUsers: true, EnableSharedDeviceControl: true } });
+        await api(`/Users/${Id}/Policy`, { method: 'POST', token, body: { ...Policy, IsHidden: false, EnableRemoteControlOfOtherUsers: true, EnableSharedDeviceControl: true } });
     }
 
     // The clips are short: let them be resumed and marked as watched like full-length ones

@@ -16,6 +16,7 @@ import AppToolbar from './components/AppToolbar';
 import AppDrawer, { isDrawerPath } from './components/drawers/AppDrawer';
 import LanternShell from './features/lantern/components/LanternShell';
 import LibraryToolbar from './features/libraries/components/LibraryToolbar';
+import { usePageFade } from './features/lantern/hooks/usePageFade';
 import { LibraryProvider } from './features/libraries/hooks/useLibrary';
 import { isLibraryPath } from './features/libraries/utils/path';
 
@@ -25,6 +26,7 @@ import './AppOverrides.scss';
 const LanternLayout = () => {
     const { user } = useApi();
     const location = useLocation();
+    const pageRef = usePageFade(location.pathname);
     const isBare = !user || location.pathname === '/video' || PUBLIC_PATHS.includes(location.pathname);
     const page = (
         <AppBody>
@@ -38,7 +40,7 @@ const LanternLayout = () => {
                 <LanternShell>
                     {isLibraryPath(location.pathname) && <LibraryToolbar />}
                     {/* Pages are absolutely positioned (viewContainer), so anchor them below the toolbar */}
-                    <Box sx={{ position: 'relative', flexGrow: 1 }}>
+                    <Box ref={pageRef} sx={{ position: 'relative', flexGrow: 1 }}>
                         {page}
                     </Box>
                 </LanternShell>
