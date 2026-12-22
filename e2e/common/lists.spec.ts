@@ -53,9 +53,8 @@ test('sets how a series is recorded', async ({ page, library }) => {
     await page.getByRole('button', { name: /^5 episodes/ }).click();
     const timers = async () => (await library.call('/LiveTv/SeriesTimers')).Items;
     await expect.poll(async () => (await timers())[0]?.KeepUpTo).toBe(5);
-    // The menu closes by going back, which would take a dialog opened meanwhile with it
-    await expect(page.locator('.dialogContainer')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Cancel Series' }).click();
+    // With the keyboard, as a remote does: on a TV the page scrolls to what a mouse press focuses, away from the mouse
+    await page.getByRole('button', { name: 'Cancel Series' }).press('Enter');
     await expect(page.getByRole('button', { name: 'Keep Series' })).toBeVisible();
     await page.getByRole('button', { name: 'Cancel Series' }).last().click();
     await expect.poll(async () => (await timers()).length).toBe(0);

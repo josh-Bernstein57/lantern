@@ -141,7 +141,8 @@ const contentSx = {
     flexGrow: 1,
     minWidth: 0,
     maxWidth: 760,
-    '& .page': { position: 'static', minHeight: 0, p: '0 !important', background: 'none' },
+    // Pages are contained, which leaves them no height once they're in the flow
+    '& .page': { position: 'static', contain: 'none !important', minHeight: 0, p: '0 !important', background: 'none' },
     '& form, & .readOnlyContent': { maxWidth: 'none !important', width: '100%', margin: '0 !important' },
     '& .padded-left, & .padded-right, & .padded-bottom-page': { p: '0 !important' },
     '& .verticalSection:first-of-type > .sectionTitle:first-of-type': { mt: 0 }

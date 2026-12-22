@@ -20,7 +20,12 @@ test('switches between profiles, with a PIN and without a password', async ({ pa
     await new Library(session).setPreferences(current => ({ ...current, lanternPin: '' }));
 
     await page.goto(`/web/#/userprofile?userId=${library.session.userId}`);
-    await page.getByRole('button', { name: 'Set a PIN' }).click();
+    // Below the password form, not on top of it
+    const setPin = page.getByRole('button', { name: 'Set a PIN' });
+    await expect(setPin).toBeVisible();
+    const [ form, button ] = await Promise.all([ page.getByRole('button', { name: 'Save Password' }).boundingBox(), setPin.boundingBox() ]);
+    expect(button!.y).toBeGreaterThan(form!.y + form!.height);
+    await setPin.click();
     await enterPin(page, '2468');
     await expect(page.getByText('Enter it once more').first()).toBeVisible();
     await enterPin(page, '2468');
