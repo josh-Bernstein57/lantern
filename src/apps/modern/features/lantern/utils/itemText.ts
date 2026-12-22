@@ -54,6 +54,10 @@ export function getCardText(item: BaseItemDto) {
             return { title: name, subtitle: item.AlbumArtist ?? item.Artists?.[0] ?? undefined };
         case 'Program':
             return { title: name, subtitle: [ getAirTime(item), item.ChannelName ].filter(Boolean).join(' · ') || undefined };
+        case 'TvChannel':
+            return { title: name, subtitle: item.CurrentProgram?.Name ?? undefined };
+        case 'SeriesTimer' as BaseItemDto['Type']:
+            return { title: name, subtitle: item.ChannelName ?? undefined };
         case 'CollectionFolder':
         case 'UserView':
             return { title: name, subtitle: undefined };

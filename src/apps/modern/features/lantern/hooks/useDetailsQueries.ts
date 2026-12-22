@@ -16,7 +16,7 @@ import Events from 'utils/events';
 /** Lists on an item's page, refetched with the item when the user's data changes. */
 const DETAILS_QUERY_KINDS = [
     'Items', 'LanternSimilar', 'LanternEpisodes', 'LanternSeasons', 'LanternNextUp', 'LanternExtras', 'LanternTracks',
-    'LanternArtistAlbums', 'LanternPersonItems'
+    'LanternArtistAlbums', 'LanternPersonItems', 'LanternChildren', 'LanternPlaylist', 'LanternSchedule', 'LanternSeriesTimer'
 ];
 
 const ROW_LIMIT = 16;
@@ -183,7 +183,11 @@ export function useRefreshDetails() {
         Events.on(playbackManager, 'playbackstop', refresh);
         const unsubscribe = api ? [
             api.subscribe([ OutboundWebSocketMessageType.UserDataChanged ], refresh),
-            api.subscribe([ OutboundWebSocketMessageType.LibraryChanged ], refresh)
+            api.subscribe([ OutboundWebSocketMessageType.LibraryChanged ], refresh),
+            api.subscribe([ OutboundWebSocketMessageType.TimerCreated ], refresh),
+            api.subscribe([ OutboundWebSocketMessageType.TimerCancelled ], refresh),
+            api.subscribe([ OutboundWebSocketMessageType.SeriesTimerCreated ], refresh),
+            api.subscribe([ OutboundWebSocketMessageType.SeriesTimerCancelled ], refresh)
         ] : [];
 
         return () => {

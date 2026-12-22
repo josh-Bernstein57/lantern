@@ -4,11 +4,13 @@ import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
+import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import React, { type FC, type MouseEvent, useCallback } from 'react';
 
 import itemContextMenu from 'components/itemContextMenu';
 import { playbackManager } from 'components/playback/playbackmanager';
+import { appRouter } from 'components/router/appRouter';
 import { useLayoutMode } from 'components/ui';
 import { useApi } from 'hooks/useApi';
 import globalize from 'lib/globalize';
@@ -109,11 +111,13 @@ const TrackRow: FC<TrackRowProps> = ({ track, album, onPlay, onChanged }) => {
 interface TrackListProps {
     album: BaseItemDto;
     tracks: BaseItemDto[];
+    /** A heading, when the page is about something else (a song): its name leads to the album. */
+    title?: string;
     onChanged: () => void;
 }
 
 /** An album's tracks, under a heading per disc when there's more than one. Picking one plays the album from there. */
-const TrackList: FC<TrackListProps> = ({ album, tracks, onChanged }) => {
+const TrackList: FC<TrackListProps> = ({ album, tracks, title, onChanged }) => {
     const layout = useLayoutMode();
     const onPlay = useCallback((track: BaseItemDto) => {
         playbackManager.play({ items: tracks, startIndex: Math.max(0, tracks.indexOf(track)) }).catch((err: unknown) => {
@@ -123,6 +127,11 @@ const TrackList: FC<TrackListProps> = ({ album, tracks, onChanged }) => {
 
     return (
         <Box component='section' aria-label={globalize.translate('Songs')} sx={{ px: PAGE_GUTTER[layout], py: '8px', maxWidth: 1100 }}>
+            {title && (
+                <Typography variant='h4' component='h2' sx={{ fontWeight: 700, mt: '16px', mb: '8px', px: '12px' }}>
+                    <Link href={appRouter.getRouteUrl(album)} color='inherit' underline='hover'>{title}</Link>
+                </Typography>
+            )}
             {groupByDisc(tracks).map(disc => (
                 <Box key={disc.number ?? 'all'} sx={{ mb: '8px' }}>
                     {disc.number !== undefined && (

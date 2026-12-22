@@ -1,5 +1,7 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
+import LiveTvRounded from '@mui/icons-material/LiveTvRounded';
+import MenuBookRounded from '@mui/icons-material/MenuBookRounded';
 import MusicNoteRounded from '@mui/icons-material/MusicNoteRounded';
 import PersonRounded from '@mui/icons-material/PersonRounded';
 import Box from '@mui/material/Box';
@@ -46,15 +48,27 @@ const ArtistLinks: FC<{ album: BaseItemDto }> = ({ album }) => {
     );
 };
 
+const isRoundType = (type?: string | null) => type === 'MusicArtist' || type === 'Person';
+const isBookType = (type?: string | null) => type === 'Book' || type === 'AudioBook';
+
+const getPlaceholder = (type?: string | null) => {
+    if (isRoundType(type)) return PersonRounded;
+    if (isBookType(type)) return MenuBookRounded;
+    return type === 'TvChannel' || type === 'SeriesTimer' ? LiveTvRounded : MusicNoteRounded;
+};
+
 /** The cover, square, or a photo, round; a note or a person when there's none. */
-const CoverArt: FC<{ image?: string; isRound: boolean; size: string }> = ({ image, isRound, size }) => {
-    const Placeholder = isRound ? PersonRounded : MusicNoteRounded;
+const CoverArt: FC<{ image?: string; type?: string | null; size: string }> = ({ image, type, size }) => {
+    const isRound = isRoundType(type);
+    const isBook = isBookType(type);
+    const Placeholder = getPlaceholder(type);
     return (
         <Box
             sx={{
                 position: 'relative',
                 width: size,
-                height: size,
+                // A book's cover stands up
+                height: isBook ? `calc(${size} * 1.5)` : size,
                 flexShrink: 0,
                 borderRadius: isRound ? '50%' : '6px',
                 overflow: 'hidden',
@@ -67,7 +81,7 @@ const CoverArt: FC<{ image?: string; isRound: boolean; size: string }> = ({ imag
             }}
         >
             {image ?
-                <Box component='img' src={image} alt='' sx={{ ...fill, objectFit: 'cover' }} /> :
+                <Box component='img' src={image} alt='' sx={{ ...fill, objectFit: type === 'TvChannel' ? 'contain' : 'cover' }} /> :
                 <Placeholder sx={{ fontSize: `calc(${size} * 0.4)` }} />}
         </Box>
     );
@@ -109,7 +123,17 @@ interface CoverHeroProps {
     children: ReactNode;
 }
 
-const KIND_LABEL: Record<string, string> = { MusicAlbum: 'Album', MusicArtist: 'Artist', Person: 'Person' };
+const KIND_LABEL: Record<string, string> = {
+    MusicAlbum: 'Album',
+    Audio: 'LanternSong',
+    MusicArtist: 'Artist',
+    Person: 'Person',
+    Playlist: 'LanternPlaylist',
+    Book: 'LanternBook',
+    AudioBook: 'LanternAudiobook',
+    TvChannel: 'LanternChannel',
+    SeriesTimer: 'LanternSeriesRecording'
+};
 
 /**
  * The top of an album's, artist's or person's page: the cover (square) or photo (round) beside the name, the album's
@@ -122,7 +146,7 @@ const CoverHero: FC<CoverHeroProps> = ({ item, extraFacts, facts, children }) =>
     useTvOpensAtTop(layout === 'tv');
     const isMobile = layout === 'mobile';
     // Artists and people are round, like their cards elsewhere
-    const isRound = item.Type === 'MusicArtist' || item.Type === 'Person';
+    const isRound = isRoundType(item.Type);
 
     const cover = useMemo(() => getCardImage(api, item, isRound ? 'circle' : 'square', 600), [ api, isRound, item ]);
     const backdrop = useMemo(() => getBackdropImage(api, item, Math.min(window.screen.width * (window.devicePixelRatio || 1), 1920)), [ api, item ]);
@@ -130,7 +154,7 @@ const CoverHero: FC<CoverHeroProps> = ({ item, extraFacts, facts, children }) =>
         void appRouter.back();
     }, []);
 
-    const art = <CoverArt image={cover?.url} isRound={isRound} size={ART_SIZE[layout]} />;
+    const art = <CoverArt image={cover?.url} type={item.Type} size={ART_SIZE[layout]} />;
 
     const text = (
         <Box
@@ -156,7 +180,7 @@ const CoverHero: FC<CoverHeroProps> = ({ item, extraFacts, facts, children }) =>
             >
                 {item.Name}
             </Typography>
-            {item.Type === 'MusicAlbum' && (
+            {(item.Type === 'MusicAlbum' || item.Type === 'Audio') && (
                 <Typography variant={layout === 'tv' ? 'h5' : 'body1'} component='p' sx={{ mb: '8px' }}>
                     <ArtistLinks album={item} />
                 </Typography>

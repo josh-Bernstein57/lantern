@@ -6,6 +6,8 @@ export const ASYNC_USER_ROUTES: AsyncRoute[] = [
     { path: 'details', type: AppType.Modern },
     { path: 'home', type: AppType.Modern },
     { path: 'homevideos', type: AppType.Modern },
+    // Lantern's lists (a genre, a folder…); the existing page with the interface off (see routes/list)
+    { path: 'list', type: AppType.Modern },
     { path: 'livetv', type: AppType.Modern },
     { path: 'movies', type: AppType.Modern },
     { path: 'music', type: AppType.Modern },

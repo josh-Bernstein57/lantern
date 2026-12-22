@@ -18,6 +18,7 @@ import DetailsActions from './DetailsActions';
 import DetailsHero from './DetailsHero';
 import DetailsInfo from './DetailsInfo';
 import PeopleRow from './PeopleRow';
+import RecordButtons from './RecordButtons';
 import TrackPicker, { type TrackOption } from './TrackPicker';
 
 /** Version, audio and subtitle choices under the buttons, for videos that offer them. */
@@ -124,7 +125,10 @@ const LanternDetails: FC<{ item: BaseItemDto }> = ({ item: loadedItem }) => {
                         choice={canChoose ? choice : undefined}
                         onUserDataChange={onUserDataChange}
                         onChanged={refresh}
-                    />
+                    >
+                        {/* A recording in progress can be stopped */}
+                        {item.TimerId && item.Status === 'InProgress' && <RecordButtons item={item} onChanged={refresh} />}
+                    </DetailsActions>
                     {canChoose && <TrackPickers item={item} choice={choice} onChange={setChoice} />}
                 </DetailsHero>
 

@@ -9,9 +9,11 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
 import { Link as RouterLink } from 'react-router-dom';
 import { type SwiperClass } from 'swiper/react';
 
+import LanternSection from '@/apps/modern/features/lantern/components/LanternSection';
 import Card from '@/components/cardbuilder/Card/Card';
 import { setCardData } from '@/components/cardbuilder/cardBuilder';
 import ItemsScroller from '@/components/common/ItemsScroller';
+import layoutManager from '@/components/layoutManager';
 import ItemsContainer, { type ItemsContainerProps } from '@/elements/emby-itemscontainer/ItemsContainer';
 import browser from '@/scripts/browser';
 import type { CardOptions } from '@/types/cardOptions';
@@ -75,7 +77,7 @@ interface SectionContainerProps {
     cardOptions?: CardOptions;
 }
 
-const SectionContainer: FC<SectionContainerProps> = ({
+const ExistingSection: FC<SectionContainerProps> = ({
     variant = SectionVariant.Scroller,
     title,
     url,
@@ -169,6 +171,23 @@ const SectionContainer: FC<SectionContainerProps> = ({
                 )}
             </ItemsContainer>
         </Box>
+    );
+};
+
+/** A titled part of a page: with the Lantern interface on, in its style. */
+const SectionContainer: FC<SectionContainerProps> = props => {
+    if (!layoutManager.lantern) return <ExistingSection {...props} />;
+    const { variant, title, url, items, itemsContainerProps, cardOptions } = props;
+    return (
+        <LanternSection
+            title={title}
+            url={url}
+            items={items ?? []}
+            shape={cardOptions?.shape}
+            isGrid={variant === SectionVariant.Grid}
+            queryKey={itemsContainerProps?.queryKey}
+            context={cardOptions?.context ?? undefined}
+        />
     );
 };
 

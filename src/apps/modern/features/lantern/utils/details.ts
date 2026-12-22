@@ -3,11 +3,13 @@ import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models/base-ite
 import type { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/models/media-source-info';
 import type { MediaStream } from '@jellyfin/sdk/lib/generated-client/models/media-stream';
 
-/** Kinds of item with a Lantern page so far. Everything else keeps the existing page until its own slice. */
+/** Kinds of item with a Lantern page. The rest (a song on its own, a music genre) keep the existing one. */
 const LANTERN_PAGES: string[] = [
     BaseItemKind.Movie, BaseItemKind.Episode, BaseItemKind.Video, BaseItemKind.MusicVideo, BaseItemKind.Trailer,
-    BaseItemKind.Series, BaseItemKind.Season, BaseItemKind.MusicAlbum, BaseItemKind.MusicArtist,
-    BaseItemKind.Person
+    BaseItemKind.Series, BaseItemKind.Season, BaseItemKind.MusicAlbum, BaseItemKind.MusicArtist, BaseItemKind.Audio,
+    BaseItemKind.Person, BaseItemKind.BoxSet, BaseItemKind.Playlist, BaseItemKind.Book, BaseItemKind.AudioBook,
+    BaseItemKind.Photo, BaseItemKind.Program, BaseItemKind.TvChannel, BaseItemKind.Recording,
+    BaseItemKind.LiveTvChannel, BaseItemKind.LiveTvProgram
 ];
 
 /** Albums and artists get the music page. */
@@ -15,9 +17,11 @@ export function isMusicPage(item: BaseItemDto) {
     return item.Type === BaseItemKind.MusicAlbum || item.Type === BaseItemKind.MusicArtist;
 }
 
-/** Shows and seasons share one page: a season opens its show with that season picked. */
-export function isShowPage(item: BaseItemDto) {
-    return item.Type === BaseItemKind.Series || item.Type === BaseItemKind.Season;
+const LIST_PAGES: string[] = [ BaseItemKind.Folder, BaseItemKind.PhotoAlbum, BaseItemKind.CollectionFolder, BaseItemKind.UserView ];
+
+/** Folders open as a list of what's in them. */
+export function isListPage(item: BaseItemDto) {
+    return LIST_PAGES.includes(item.Type ?? '');
 }
 
 /**
@@ -114,6 +118,7 @@ export function getCredits(item: BaseItemDto) {
         cast: named('Actor'),
         guestStars: named('GuestStar'),
         directors: named('Director'),
-        writers: named('Writer')
+        writers: named('Writer'),
+        authors: named('Author')
     };
 }

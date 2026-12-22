@@ -48,6 +48,7 @@ const LibraryToolbar: FC = () => {
         content,
         isLibraryPath,
         itemsResult,
+        more,
         viewSettings,
         setViewSettings
     } = useLibrary();
@@ -80,7 +81,8 @@ const LibraryToolbar: FC = () => {
     const paginationEnd = paginationLimit ?
         Math.min(startIndex + paginationLimit, totalRecordCount) :
         totalRecordCount;
-    const isUserPaginationEnabled = paginationLimit > 0;
+    // Lantern has no pages: it fetches more as the library is scrolled
+    const isUserPaginationEnabled = paginationLimit > 0 && !more;
     /** True if the data is larger than the page limit */
     const isPaginationRequired = isUserPaginationEnabled && paginationLimit < totalRecordCount;
 

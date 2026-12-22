@@ -2,7 +2,7 @@ import type { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/models/
 import { describe, expect, it } from 'vitest';
 
 import {
-    getCredits, getDefaultChoice, getMediaBadges, getTracks, hasLanternDetails, isMusicPage, isShowPage, pickSeason
+    getCredits, getDefaultChoice, getMediaBadges, getTracks, hasLanternDetails, isListPage, isMusicPage, pickSeason
 } from './details';
 
 const source = (streams: object[], extra: object = {}) => ({ Id: 's1', MediaStreams: streams, ...extra }) as MediaSourceInfo;
@@ -93,11 +93,11 @@ describe('getCredits', () => {
     });
 });
 
-describe('isShowPage', () => {
-    it('is the show page for shows and seasons', () => {
-        expect(isShowPage({ Type: 'Series' })).toBe(true);
-        expect(isShowPage({ Type: 'Season' })).toBe(true);
-        expect(isShowPage({ Type: 'Episode' })).toBe(false);
+describe('isListPage', () => {
+    it('opens folders as lists', () => {
+        expect(isListPage({ Type: 'Folder' })).toBe(true);
+        expect(isListPage({ Type: 'PhotoAlbum' })).toBe(true);
+        expect(isListPage({ Type: 'BoxSet' })).toBe(false);
     });
 });
 

@@ -94,7 +94,9 @@ export function getCardImage(
 
 /** A wide backdrop for the billboard: the item's own, then its parent's. */
 export function getBackdropImage(api: Api | undefined, item: BaseItemDto, maxWidth: number) {
-    const image = ownBackdrop(item) ?? parentBackdrop(item) ?? own(item, ImageType.Thumb);
+    const image = ownBackdrop(item) ?? parentBackdrop(item) ?? own(item, ImageType.Thumb)
+        // A programme's one picture is usually a wide still
+        ?? (item.Type === 'Program' ? own(item, ImageType.Primary) : undefined);
     return api && image ? toItemImage(api, item, image, maxWidth) : undefined;
 }
 

@@ -45,6 +45,8 @@ export interface ItemCardProps {
     isInShow?: boolean;
     /** The list it's in, for the menu to offer taking it out. */
     row?: CardList;
+    /** On a collection's page, for the way to take a title out of it. */
+    collectionId?: string;
 }
 
 /** Sharp on high-density screens without fetching images far bigger than the card. */
@@ -84,7 +86,7 @@ function getFallbackIcon(item: BaseItemDto) {
  * resting the mouse on something to watch grows it into a preview with quick actions.
  */
 const ItemCard: FC<ItemCardProps> = ({
-    item: listItem, shape, onChanged, preferEpisodeImage, context = 'home', isRecording, now, isInShow = false, row
+    item: listItem, shape, onChanged, preferEpisodeImage, context = 'home', isRecording, now, isInShow = false, row, collectionId
 }) => {
     const { api, user } = useApi();
     const layout = useLayoutMode();
@@ -123,6 +125,7 @@ const ItemCard: FC<ItemCardProps> = ({
             positionTo: anchor,
             play: true,
             queue: true,
+            collectionId,
             playAllFromHere: false,
             queueAllFromHere: false
         })
@@ -131,7 +134,7 @@ const ItemCard: FC<ItemCardProps> = ({
             })
             // The menu rejects when it's dismissed
             .catch(() => { /* no-op */ });
-    }, [ api, item, onChanged, row, togglePlayed, toggleWatchlist, user ]);
+    }, [ api, collectionId, item, onChanged, row, togglePlayed, toggleWatchlist, user ]);
 
     const renderPreview = useCallback((close: () => void) => (
         <ItemPreview

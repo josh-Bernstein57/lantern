@@ -19,14 +19,17 @@ import type { LibraryViewSettings, ParentId } from 'types/library';
 import { LibraryTab } from 'types/libraryTab';
 import type { ItemDtoQueryResult } from 'types/base/models/item-dto-query-result';
 
-const fetchGetItemsViewByType = async (
+export const fetchGetItemsViewByType = async (
     currentApi: JellyfinApiContext,
     viewType: LibraryTab | undefined,
     parentId: ParentId,
     itemType: BaseItemKind[],
     libraryViewSettings: LibraryViewSettings,
-    options?: AxiosRequestConfig
+    options?: AxiosRequestConfig,
+    /** How many to fetch, if not the page size the user picked. */
+    pageSize?: number
 ) => {
+    const limitQuery = pageSize ? { limit: pageSize } : getLimitQuery();
     const { api, user } = currentApi;
     if (api && user?.Id && viewType) {
         const isFavorite = libraryViewSettings.Filters?.Status?.includes(ItemFilter.IsFavorite) || undefined;
@@ -40,7 +43,7 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         ...getFieldsQuery(viewType, libraryViewSettings),
                         ...getFiltersQuery(viewType, libraryViewSettings),
-                        ...getLimitQuery(),
+                        ...limitQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
                         personTypes: [PersonKind.AlbumArtist],
                         startIndex: libraryViewSettings.StartIndex
@@ -59,7 +62,7 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         ...getFieldsQuery(viewType, libraryViewSettings),
                         ...getFiltersQuery(viewType, libraryViewSettings),
-                        ...getLimitQuery(),
+                        ...limitQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
                         personTypes: [PersonKind.Artist],
                         startIndex: libraryViewSettings.StartIndex
@@ -78,7 +81,7 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         fields: [ItemFields.PrimaryImageAspectRatio],
                         filters: libraryViewSettings?.Filters?.Status,
-                        ...getLimitQuery(),
+                        ...limitQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
                         personTypes: [PersonKind.Author],
                         startIndex: libraryViewSettings.StartIndex
@@ -97,7 +100,7 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         fields: [ItemFields.PrimaryImageAspectRatio],
                         filters: libraryViewSettings?.Filters?.Status,
-                        ...getLimitQuery(),
+                        ...limitQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
                         personTypes: libraryViewSettings?.Filters?.PersonKinds?.length ? libraryViewSettings.Filters.PersonKinds : VIDEO_PERSON_KINDS,
                         startIndex: libraryViewSettings.StartIndex
@@ -114,7 +117,7 @@ const fetchGetItemsViewByType = async (
                         userId: user.Id,
                         parentId: parentId ?? undefined,
                         ...getFieldsQuery(viewType, libraryViewSettings),
-                        ...getLimitQuery(),
+                        ...limitQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
                         includeItemTypes: itemType,
                         isFavorite,
@@ -151,7 +154,7 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         ...getFieldsQuery(viewType, libraryViewSettings),
                         ...getFiltersQuery(viewType, libraryViewSettings),
-                        ...getLimitQuery(),
+                        ...limitQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
                         sortBy: libraryViewSettings.SortBy,
                         sortOrder: [libraryViewSettings.SortOrder],
@@ -185,7 +188,7 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         ...getFieldsQuery(viewType, libraryViewSettings),
                         ...getFiltersQuery(viewType, libraryViewSettings),
-                        ...getLimitQuery(),
+                        ...limitQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
                         isFavorite: viewType === LibraryTab.Favorites ? true : undefined,
                         sortBy: libraryViewSettings.SortBy,
@@ -206,11 +209,40 @@ const fetchGetItemsViewByType = async (
     return {};
 };
 
+/** The views that list items, as opposed to sections or the guide. */
+const ITEMS_VIEWS = [
+    LibraryTab.Movies,
+    LibraryTab.Favorites,
+    LibraryTab.Collections,
+    LibraryTab.Series,
+    LibraryTab.Episodes,
+    LibraryTab.Studios,
+    LibraryTab.Albums,
+    LibraryTab.AlbumArtists,
+    LibraryTab.Artists,
+    LibraryTab.Authors,
+    LibraryTab.Persons,
+    LibraryTab.Playlists,
+    LibraryTab.Songs,
+    LibraryTab.Books,
+    LibraryTab.PhotoAlbums,
+    LibraryTab.Photos,
+    LibraryTab.Videos,
+    LibraryTab.Channels,
+    LibraryTab.SeriesTimers,
+    LibraryTab.MusicVideos,
+    LibraryTab.Folders,
+    LibraryTab.Mixed
+];
+
+export const isItemsView = (viewType: LibraryTab | undefined) => Boolean(viewType && ITEMS_VIEWS.includes(viewType));
+
 export const useGetItemsViewByType = (
     viewType: LibraryTab | undefined,
     parentId: ParentId,
     itemType: BaseItemKind[] = [],
-    libraryViewSettings: LibraryViewSettings
+    libraryViewSettings: LibraryViewSettings,
+    isEnabled = true
 ) => {
     const currentApi = useApi();
     return useQuery({
@@ -237,30 +269,7 @@ export const useGetItemsViewByType = (
             ),
         refetchOnWindowFocus: false,
         enabled: !!currentApi.api && !!currentApi.user?.Id
-            && viewType
-            && [
-                LibraryTab.Movies,
-                LibraryTab.Favorites,
-                LibraryTab.Collections,
-                LibraryTab.Series,
-                LibraryTab.Episodes,
-                LibraryTab.Studios,
-                LibraryTab.Albums,
-                LibraryTab.AlbumArtists,
-                LibraryTab.Artists,
-                LibraryTab.Authors,
-                LibraryTab.Persons,
-                LibraryTab.Playlists,
-                LibraryTab.Songs,
-                LibraryTab.Books,
-                LibraryTab.PhotoAlbums,
-                LibraryTab.Photos,
-                LibraryTab.Videos,
-                LibraryTab.Channels,
-                LibraryTab.SeriesTimers,
-                LibraryTab.MusicVideos,
-                LibraryTab.Folders,
-                LibraryTab.Mixed
-            ].includes(viewType)
+            && isEnabled
+            && isItemsView(viewType)
     });
 };

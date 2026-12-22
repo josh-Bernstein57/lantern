@@ -75,12 +75,16 @@ interface DetailsActionsProps {
     choice?: TrackChoice;
     /** What Play plays, if not the item itself: a show's next episode. */
     playTarget?: BaseItemDto;
+    /** What to call Play when it doesn't play: a string to translate, such as Read. */
+    playLabel?: string;
     /** Offer Shuffle (a show). */
     canShuffle?: boolean;
     /** Shows a change to the user's data at once, before the server confirms it. */
     onUserDataChange: (userData: UserItemDataDto | undefined) => void;
     /** Something changed on the server: refetch the page. */
     onChanged: () => void;
+    /** More buttons, after Play. */
+    children?: ReactNode;
 }
 
 /**
@@ -88,7 +92,7 @@ interface DetailsActionsProps {
  * On TV, Play has focus when the page opens, so OK starts watching.
  */
 const DetailsActions: FC<DetailsActionsProps> = ({
-    item, choice, playTarget, canShuffle = false, onUserDataChange, onChanged
+    item, choice, playTarget, playLabel = 'Play', canShuffle = false, onUserDataChange, onChanged, children
 }) => {
     const { api, user } = useApi();
     const queryClient = useQueryClient();
@@ -246,7 +250,7 @@ const DetailsActions: FC<DetailsActionsProps> = ({
                         ...(isMobile && { width: 'calc(100% - 12px)' })
                     }}
                 >
-                    {[ globalize.translate(resumable ? 'ButtonResume' : 'Play'), episodeLabel ].filter(Boolean).join(' ')}
+                    {[ globalize.translate(resumable ? 'ButtonResume' : playLabel), episodeLabel ].filter(Boolean).join(' ')}
                 </Button>
             )}
             {canPlay && resumable && (
@@ -260,6 +264,7 @@ const DetailsActions: FC<DetailsActionsProps> = ({
                     {globalize.translate('LanternStartOver')}
                 </Button>
             )}
+            {children}
             {hasTrailer && (
                 <Button variant='contained' size='large' startIcon={<MovieRounded />} onClick={onTrailer} sx={secondaryButton}>
                     {globalize.translate('ButtonTrailer')}

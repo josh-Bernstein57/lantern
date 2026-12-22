@@ -8,6 +8,7 @@ import React, { type FC, SetStateAction, useCallback, useMemo } from 'react';
 import { useLibrary } from 'apps/modern/features/libraries/hooks/useLibrary';
 import { getDefaultLibraryViewSettings } from 'apps/modern/features/libraries/utils/settings';
 import LanternItemsGrid from 'apps/modern/features/lantern/components/LanternItemsGrid';
+import LoadMore from 'apps/modern/features/lantern/components/LoadMore';
 import Cards from 'components/cardbuilder/Card/Cards';
 import { CardShape } from 'components/cardbuilder/utils/shape';
 import NoItemsMessage from 'components/common/NoItemsMessage';
@@ -31,6 +32,7 @@ const ItemsView: FC = () => {
         collectionType,
         content,
         itemsResult,
+        more,
         viewSettings,
         setViewSettings
     } = useLibrary();
@@ -247,6 +249,7 @@ const ItemsView: FC = () => {
                     {getItems()}
                 </ItemsContainer>
             )}
+            {more && <LoadMore hasMore={more.hasMore} isLoading={more.isLoading} onLoadMore={more.load} />}
         </Box>
     );
 };

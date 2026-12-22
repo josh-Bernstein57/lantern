@@ -1,5 +1,7 @@
 import React, { type FC } from 'react';
 
+import LanternGuide from 'apps/modern/features/lantern/components/liveTv/LanternGuide';
+import layoutManager from 'components/layoutManager';
 import type { ParentId } from 'types/library';
 import { LibraryTab } from 'types/libraryTab';
 import type { LibraryTabContent } from 'types/libraryTabContent';
@@ -60,7 +62,7 @@ const PageTabContent: FC<PageTabContentProps> = ({ parentId, currentTab }) => {
 
     if (currentTab.viewType === LibraryTab.Guide) {
         return (
-            <GuideView />
+            layoutManager.lantern ? <LanternGuide /> : <GuideView />
         );
     }
 

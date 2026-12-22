@@ -1,10 +1,12 @@
 import { CollectionType } from '@jellyfin/sdk/lib/generated-client/models/collection-type';
-import { UseQueryResult } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import React, { type FC, type PropsWithChildren, createContext, useContext, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useLocalStorage } from 'usehooks-ts';
 
 import { useGetItemsViewByType } from 'apps/modern/features/libraries/hooks/api/useItemsViewByType';
+import { useLibraryPages } from 'apps/modern/features/lantern/hooks/useLibraryPages';
+import layoutManager from 'components/layoutManager';
 import useCurrentTab from 'hooks/useCurrentTab';
 import { ItemDtoQueryResult } from 'types/base/models/item-dto-query-result';
 import { LibraryViewSettings } from 'types/library';
@@ -16,12 +18,19 @@ import { isLibraryPath } from '../utils/path';
 import { getDefaultLibraryViewSettings, getSettingsKey } from '../utils/settings';
 import { getViewContent } from '../utils/viewContent';
 
+export type LibraryItemsResult = Pick<
+    UseQueryResult<ItemDtoQueryResult | undefined, Error>,
+    'data' | 'isPending' | 'isPlaceholderData'
+> & { refetch: () => Promise<unknown> };
+
 interface LibraryState {
     collectionType?: CollectionType;
     content?: LibraryTabContent;
     isLibraryPath: boolean;
     id?: string;
-    itemsResult?: UseQueryResult<ItemDtoQueryResult | undefined, Error>;
+    itemsResult?: LibraryItemsResult;
+    /** Lantern fetches a library as it's scrolled, without pages. */
+    more?: { hasMore: boolean; isLoading: boolean; load: () => void };
     viewSettings?: LibraryViewSettings;
     setViewSettings?: React.Dispatch<React.SetStateAction<LibraryViewSettings>>;
 }
@@ -52,12 +61,21 @@ export const LibraryProvider: FC<PropsWithChildren<unknown>> = ({ children }) =>
         getDefaultLibraryViewSettings(settingsViewType)
     );
 
-    const itemsResult = useGetItemsViewByType(
+    const pagedResult = useGetItemsViewByType(
         viewType,
         libraryId,
         content?.itemType,
-        viewSettings
+        viewSettings,
+        !layoutManager.lantern
     );
+    const { result: scrolledResult, more } = useLibraryPages(
+        viewType,
+        libraryId,
+        content?.itemType,
+        viewSettings,
+        layoutManager.lantern
+    );
+    const itemsResult: LibraryItemsResult = layoutManager.lantern ? scrolledResult : pagedResult;
 
     const state = useMemo(() => ({
         ...DEFAULT_LIBRARY_STATE,
@@ -67,8 +85,9 @@ export const LibraryProvider: FC<PropsWithChildren<unknown>> = ({ children }) =>
         content,
         viewSettings,
         setViewSettings,
-        itemsResult
-    }), [collectionType, isLibPath, id, content, viewSettings, setViewSettings, itemsResult]);
+        itemsResult,
+        more: layoutManager.lantern ? more : undefined
+    }), [collectionType, isLibPath, id, content, viewSettings, setViewSettings, itemsResult, more]);
 
     return (
         <LibraryContext.Provider value={state}>

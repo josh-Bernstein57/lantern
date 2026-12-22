@@ -17,6 +17,7 @@ import { TV } from 'themes/lantern/tokens';
 import { useFavorites, useHistory, useWatchlist } from '../hooks/useHomeQueries';
 import { useRefreshHome } from '../hooks/useRefreshHome';
 import { useToggleWatchlist } from '../hooks/useToggleWatchlist';
+import { formatDay } from '../utils/days';
 import { isOnWatchlist } from '../utils/watchlist';
 import { groupByDay } from '../utils/watchRow';
 import { PAGE_GUTTER } from './Billboard';
@@ -113,19 +114,6 @@ const Favorites: FC<{ onChanged: () => void }> = ({ onChanged }) => (
         <Box className='lanternNoFavorites'><Empty><Typography>{globalize.translate('MessageNoFavoritesAvailable')}</Typography></Empty></Box>
     </Box>
 );
-
-const formatDay = (day: Date) => {
-    const today = new Date();
-    const daysAgo = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() - day.getTime()) / 86400000);
-    if (daysAgo === 0) return globalize.translate('LanternToday');
-    if (daysAgo === 1) return globalize.translate('Yesterday');
-    return day.toLocaleDateString(globalize.getCurrentDateTimeLocale(), {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        ...(day.getFullYear() !== today.getFullYear() && { year: 'numeric' })
-    });
-};
 
 const History: FC<{ onChanged: () => void }> = ({ onChanged }) => {
     const layout = useLayoutMode();

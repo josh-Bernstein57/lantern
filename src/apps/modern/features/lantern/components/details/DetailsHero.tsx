@@ -33,7 +33,9 @@ const TICKS_PER_MS = 10000;
 export function getDetailsFacts(item: BaseItemDto, now = Date.now()) {
     // A show's run time is a typical episode's: not worth saying, and nothing to end
     const runTime = item.IsFolder ? 0 : item.RunTimeTicks ?? 0;
-    const remaining = runTime - (isResumable(item) ? item.UserData?.PlaybackPositionTicks ?? 0 : 0);
+    const position = isResumable(item) ? item.UserData?.PlaybackPositionTicks ?? 0 : 0;
+    // A programme ends when it ends, whenever it's joined
+    const remaining = item.Type === 'Program' ? 0 : runTime - position;
     return {
         years: getYears(item),
         rating: item.OfficialRating ?? undefined,

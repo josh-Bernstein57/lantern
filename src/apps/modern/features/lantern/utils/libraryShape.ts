@@ -21,7 +21,7 @@ const PORTRAIT_VIEWS: string[] = [
 const SQUARE_RANGE = [ 0.8, 1.34 ] as const;
 
 /** Shape from the artwork itself, for mixed or unknown views: the typical aspect ratio of the first items. */
-const shapeFromArtwork = (items: BaseItemDto[]): CardShape => {
+export const shapeFromArtwork = (items: BaseItemDto[]): CardShape => {
     const ratios = items.slice(0, 20)
         .map(item => item.PrimaryImageAspectRatio)
         .filter((ratio): ratio is number => typeof ratio === 'number' && ratio > 0)

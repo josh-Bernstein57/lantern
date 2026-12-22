@@ -4,7 +4,7 @@ import Box from '@mui/material/Box';
 import React, { type FC, useCallback, useMemo } from 'react';
 
 import { TV } from 'themes/lantern/tokens';
-import { useLayoutMode, VirtualMediaGrid } from 'components/ui';
+import { type CardShape, useLayoutMode, VirtualMediaGrid } from 'components/ui';
 import { LibraryTab } from 'types/libraryTab';
 
 import { getLibraryShape } from '../utils/libraryShape';
@@ -15,6 +15,8 @@ interface LanternItemsGridProps {
     items: BaseItemDto[];
     viewType: string;
     imageType?: ImageType;
+    /** The cards' shape, when it isn't for the view or the artwork to say. */
+    shape?: CardShape;
     /** The library's collection type, passed on to item pages. */
     collectionType?: string;
     /** Names the grid for screen readers. */
@@ -33,9 +35,14 @@ const getKey = (item: BaseItemDto) => item.Id ?? item.Name ?? '';
  * A library's items in the Lantern interface: a virtualised grid of cards, so a page of thousands stays quick.
  * The library toolbar above it (view, sort, filters, paging) is the existing one.
  */
-const LanternItemsGrid: FC<LanternItemsGridProps> = ({ items, viewType, imageType, collectionType, label, hasAlphabetPicker, onChanged }) => {
+const LanternItemsGrid: FC<LanternItemsGridProps> = ({
+    items, viewType, imageType, shape: givenShape, collectionType, label, hasAlphabetPicker, onChanged
+}) => {
     const layout = useLayoutMode();
-    const shape = useMemo(() => getLibraryShape(viewType, imageType, items), [ imageType, items, viewType ]);
+    const shape = useMemo(
+        () => givenShape ?? getLibraryShape(viewType, imageType, items),
+        [ givenShape, imageType, items, viewType ]
+    );
     const isEpisodes = viewType === LibraryTab.Episodes;
     const gutter = layout === 'tv' ? TV.safeAreaX : PAGE_GUTTER[layout];
 

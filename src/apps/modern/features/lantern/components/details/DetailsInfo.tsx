@@ -24,6 +24,8 @@ function getContext(item: BaseItemDto) {
     if (item.Type === 'Movie') return 'movies';
     if (item.Type === 'Episode' || item.Type === 'Series') return 'tvshows';
     if (item.Type === 'MusicAlbum' || item.Type === 'MusicArtist') return 'music';
+    if (item.Type === 'Book' || item.Type === 'AudioBook') return 'books';
+    if (item.Type === 'Program') return 'livetv';
     return undefined;
 }
 
@@ -80,7 +82,7 @@ const DetailsInfo: FC<{ item: BaseItemDto }> = ({ item }) => {
 
     const tagline = item.Taglines?.[0];
     const hasFacts = credits.cast.length || credits.directors.length || credits.writers.length
-        || item.GenreItems?.length || item.Studios?.length;
+        || credits.authors.length || item.GenreItems?.length || item.Studios?.length;
     if (!tagline && !item.Overview && !hasFacts) return null;
 
     return (
@@ -127,6 +129,7 @@ const DetailsInfo: FC<{ item: BaseItemDto }> = ({ item }) => {
 
             <Box sx={{ flex: '1 1 0', minWidth: 0 }}>
                 <FactLinks label={globalize.translate('LanternCast')} type='Person' items={credits.cast.slice(0, CAST_NAMED)} item={item} />
+                <FactLinks label={globalize.translate('LanternBy')} type='Person' items={credits.authors} item={item} />
                 <FactLinks
                     label={globalize.translate(credits.directors.length > 1 ? 'Directors' : 'Director')}
                     type='Person'
