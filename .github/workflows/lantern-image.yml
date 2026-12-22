@@ -2,8 +2,15 @@ name: Lantern image
 
 # Builds the Lantern web client container (deploy/docker/Dockerfile), smoke-tests it in front of a real
 # Jellyfin server, then publishes it to GitHub Container Registry for amd64 and arm64 (e.g. Synology NAS).
-# The same tested build is also published as lantern-web.zip on the "web-latest" release, for servers that
-# run Jellyfin directly (e.g. Windows, see deploy/windows/README.md).
+# The same tested build is also published as lantern-web.zip on a GitHub release, for servers that run
+# Jellyfin directly (e.g. Windows, see deploy/windows/README.md).
+#
+# Two channels:
+#   beta    every push to main: the "web-beta" pre-release and the :beta image, replaced each time.
+#   stable  run by hand with a version (Actions -> Lantern image -> Run workflow, e.g. 0.6.0): a release of its
+#           own (lantern-v0.6.0), marked latest, and the :latest and :0.6.0 images. Old versions stay available, so
+#           going back is installing the one before.
+# Nothing is published unless the browser tests pass (e2e/README.md).
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -16,13 +23,24 @@ on:
     paths-ignore:
       - '**/*.md'
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Stable version to release, such as 0.6.0 (empty: publish a beta)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
+  e2e:
+    name: Browser tests
+    uses: ./.github/workflows/lantern-e2e.yml
+
   image:
     name: Build, test and publish
+    needs: e2e
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write # update the web-latest release
@@ -32,6 +50,21 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           show-progress: false
+
+      - name: Channel
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          if [ -z "$VERSION" ]; then
+            { echo "CHANNEL=beta"; echo "RELEASE_TAG=web-beta"; echo "IMAGE_TAG=beta"; } >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Not a version: $VERSION"; exit 1; }
+          if git ls-remote --exit-code --tags origin "refs/tags/lantern-v$VERSION" > /dev/null; then
+            echo "::error::lantern-v$VERSION already exists; pick the next version"; exit 1
+          fi
+          { echo "CHANNEL=stable"; echo "RELEASE_TAG=lantern-v$VERSION"; echo "IMAGE_TAG=$VERSION"; } >> "$GITHUB_ENV"
 
       - name: Setup node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -110,7 +143,8 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=raw,value=latest
+            type=raw,value=${{ env.IMAGE_TAG }}
+            type=raw,value=latest,enable=${{ env.CHANNEL == 'stable' }}
             type=sha,format=short
 
       - name: Publish (amd64 + arm64)
@@ -123,7 +157,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
-      - name: Publish lantern-web.zip (web-latest release)
+      - name: Publish lantern-web.zip
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -132,11 +166,18 @@ jobs:
           rm -rf /tmp/zip && mkdir -p /tmp/zip && cp -r dist /tmp/zip/web
           (cd /tmp/zip && zip -qr "$GITHUB_WORKSPACE/lantern-web.zip" web)
           short="${GITHUB_SHA::8}"
-          notes="Lantern web client built from ${GITHUB_SHA}. Unzip it and point Jellyfin's web directory at the web folder: see deploy/windows/README.md. Source code: this repository at that commit (GPL-2.0)."
-          if gh release view web-latest > /dev/null 2>&1; then
-            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/web-latest" -f sha="$GITHUB_SHA" -F force=true > /dev/null
-            gh release edit web-latest --title "Lantern web client (latest, ${short})" --notes "$notes" --latest
-          else
-            gh release create web-latest --target "$GITHUB_SHA" --title "Lantern web client (latest, ${short})" --notes "$notes" --latest
+          install="Unzip it and point Jellyfin's web directory at the web folder: see deploy/windows/README.md. Source code: this repository at that commit (GPL-2.0)."
+          if [ "$CHANNEL" = stable ]; then
+            gh release create "$RELEASE_TAG" lantern-web.zip --target "$GITHUB_SHA" --latest \
+              --title "Lantern ${RELEASE_TAG#lantern-v}" --notes "Built from ${GITHUB_SHA}. ${install}"
+            exit 0
           fi
-          gh release upload web-latest lantern-web.zip --clobber
+          notes="The newest build from main (${GITHUB_SHA}), for trying things early. ${install}"
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${RELEASE_TAG}" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh release edit "$RELEASE_TAG" --title "Lantern beta (${short})" --notes "$notes" --prerelease
+            gh release upload "$RELEASE_TAG" lantern-web.zip --clobber
+          else
+            gh release create "$RELEASE_TAG" lantern-web.zip --target "$GITHUB_SHA" --prerelease \
+              --title "Lantern beta (${short})" --notes "$notes"
+          fi

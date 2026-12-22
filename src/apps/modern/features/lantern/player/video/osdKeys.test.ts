@@ -81,6 +81,12 @@ describe('onOsdKey', () => {
             expect(ctx.show).toHaveBeenCalledWith('play');
         });
 
+        it('leaves OK to Skip intro and the Up next card while they have focus', () => {
+            const ctx = makeContext({ isTv: true, isVisible: false });
+            expect(onOsdKey(press('Enter', { targetTag: 'BUTTON', isOnPrompt: true }), ctx)).toBe(false);
+            expect(mocks.playPause).not.toHaveBeenCalled();
+        });
+
         it('opens audio and subtitles on Up', () => {
             const ctx = makeContext({ isTv: true, isVisible: false });
             expect(onOsdKey(press('ArrowUp'), ctx)).toBe(true);

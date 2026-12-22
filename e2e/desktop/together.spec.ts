@@ -1,6 +1,6 @@
 import type { Browser } from '@playwright/test';
 
-import { expect, openLantern, playing, position, signInDevice, test } from '../fixtures';
+import { expect, openLantern, playing, position, signInDevice, subtitle, test } from '../fixtures';
 import { USERS } from '../server/jellyfin.mjs';
 
 const secondDevice = async (browser: Browser, user = USERS[0], name = 'e2e-second') => {
@@ -18,15 +18,16 @@ test('plays a film on another device and switches its subtitles', async ({ page,
     const other = await secondDevice(browser);
     await page.goto(`/web/#/details?id=${film.Id}`);
     await page.getByRole('button', { name: 'Cast to Device' }).click();
-    await page.getByText('Test e2e-second').click();
+    await page.getByText('Chrome - Lantern').click();
     await page.getByRole('button', { name: /^Play/ }).first().click();
     await playing(other.page);
 
     await page.goto('/web/#/queue');
-    await expect(page.getByText('Playing on Test e2e-second')).toBeVisible();
-    await page.getByRole('button', { name: /English.*SUBRIP/i }).click();
-    await expect(other.page.getByText(/^eng line \d+$/)).toBeVisible();
-    await page.getByRole('button', { name: 'Pause' }).click();
+    await expect(page.getByText(/Playing on Chrome/)).toBeVisible();
+    await page.getByRole('button', { name: 'Audio and subtitles' }).click();
+    await page.getByRole('button', { name: /English.*SUBRIP/i }).first().click();
+    await expect.poll(() => subtitle(other.page)).toMatch(/eng line \d+/);
+    await page.getByRole('button', { name: 'Pause', exact: true }).last().click();
     await expect.poll(() => other.page.locator('video').evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
     await other.context.close();
 });
@@ -41,7 +42,7 @@ test('watches together', async ({ page, library, browser }) => {
     await page.getByRole('menuitem', { name: /new group/i }).click();
     await page.keyboard.press('Escape');
     await other.page.getByRole('button', { name: 'SyncPlay' }).click();
-    await other.page.getByRole('menuitem', { name: /keeper/i }).click();
+    await other.page.getByRole('button', { name: 'Join group' }).click();
 
     await page.getByRole('button', { name: /^Play/ }).first().click();
     await playing(page);

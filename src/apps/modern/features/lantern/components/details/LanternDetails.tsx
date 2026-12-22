@@ -51,7 +51,7 @@ const TrackPickers: FC<{
             role='group'
             aria-label={globalize.translate('TitlePlayback')}
             // No negative margin to line the text up: on TV, Left from Play would then land here, not in the side menu
-            sx={{ display: 'flex', flexWrap: 'wrap', mt: '12px', '& > *': { mr: '8px' } }}
+            sx={{ display: 'flex', flexWrap: 'wrap', mt: '12px', '&& > *': { mr: '8px' } }}
         >
             {versions.length > 1 && (
                 <TrackPicker label={globalize.translate('LabelVersion')} options={versions} value={choice.mediaSourceId ?? ''} onChange={onVersion} />

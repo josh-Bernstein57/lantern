@@ -32,6 +32,8 @@ export interface OsdKey {
     isShift: boolean;
     /** The focused element's tag, e.g. BUTTON or INPUT. */
     targetTag?: string;
+    /** Focus is on a button over the picture that isn't part of the controls: Skip intro, or the Up next card. */
+    isOnPrompt?: boolean;
 }
 
 /** handled: the key is used up (its default is prevented); ignored: left alone; undefined: not decided yet. */
@@ -64,7 +66,7 @@ function onSpace({ isSpace, targetTag }: OsdKey, ctx: OsdKeyContext): Outcome {
  * TV: with the controls hidden, Left/Right seek, OK pauses, Up opens audio and subtitles and Down the chapters (or
  * brings the controls back when there are none); shown, the D-pad moves.
  */
-function onTvKey({ key }: OsdKey, ctx: OsdKeyContext): Outcome {
+function onTvKey({ key, isOnPrompt }: OsdKey, ctx: OsdKeyContext): Outcome {
     if (!ctx.isTv) return undefined;
     if (ctx.isVisible) {
         if (ARROWS.includes(key) || key === 'Enter') {
@@ -73,6 +75,8 @@ function onTvKey({ key }: OsdKey, ctx: OsdKeyContext): Outcome {
         }
         return undefined;
     }
+    // OK presses Skip intro or the Up next card's button rather than pausing
+    if (isOnPrompt && key === 'Enter') return 'ignored';
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
         ctx.show('scrubber');
         ctx.stepSeek(key === 'ArrowLeft' ? -1 : 1);

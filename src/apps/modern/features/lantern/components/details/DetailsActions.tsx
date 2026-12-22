@@ -214,7 +214,8 @@ const DetailsActions: FC<DetailsActionsProps> = ({
                 alignItems: 'center',
                 // Spacing without flex gap (older TV browsers): a margin on every button, cancelled on the row
                 m: '-6px',
-                '& > *': { m: '6px' }
+                // (&& so it wins over the buttons' own margin, whatever order the styles load in)
+                '&& > *': { m: '6px' }
             }}
         >
             {canPlay && (

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, type Library, type LanternOptions, playing, position, test, video } from '../fixtures';
+import { expect, type Library, type LanternOptions, playing, position, subtitle, test, video } from '../fixtures';
 
 /** Brings the controls up the way each layout does. */
 const showControls = async (page: Page, layout: LanternOptions['layout']) => {
@@ -32,14 +32,21 @@ test('switches audio and subtitles', async ({ page, library, layout }) => {
     await showControls(page, layout);
     await page.getByRole('button', { name: 'Audio and subtitles' }).click();
     const panel = page.getByRole('dialog', { name: 'Audio and subtitles' });
-    await expect(panel.getByRole('button', { name: /English/ }).first()).toHaveAttribute('aria-pressed', 'true');
+    // The server remembers the last choice, so pick each in turn
+    for (const language of [ 'French', 'English' ]) {
+        const track = panel.getByRole('button', { name: new RegExp(`${language} - AAC`) });
+        await track.click();
+        await expect(track).toHaveAttribute('aria-pressed', 'true');
+        await playing(page);
+    }
 
-    await panel.getByRole('button', { name: /French - AAC/ }).click();
-    await expect(panel.getByRole('button', { name: /French - AAC/ })).toHaveAttribute('aria-pressed', 'true');
-    await playing(page);
-
-    await panel.getByRole('button', { name: /English.*SUBRIP/i }).click();
-    await expect(page.getByText(/^eng line \d+$/)).toBeVisible();
+    // The first list is the main subtitles; a second one follows once they're on
+    await panel.getByRole('button', { name: /English.*SUBRIP/i }).first().click();
+    await expect.poll(() => subtitle(page)).toMatch(/eng line \d+/);
+    await panel.getByRole('button', { name: /French.*SUBRIP/i }).first().click();
+    await expect.poll(() => subtitle(page)).toMatch(/fre line \d+/);
+    // Both at once
+    await expect(panel.getByRole('heading', { name: 'Secondary Subtitles' })).toBeVisible();
     await playing(page);
 });
 
@@ -79,30 +86,40 @@ test('offers to skip the intro', async ({ page, library, layout }) => {
     const episode = await library.episode('Lighthouse Keepers', 1, 1);
     // The server only has segments from plugins, so answer for one
     await page.route('**/MediaSegments/**', route => route.fulfill({ json: { Items: [ {
-        Id: '00000000000000000000000000000001', ItemId: episode.Id, Type: 'Intro', StartTicks: 20_000_000, EndTicks: 300_000_000
+        Id: '00000000000000000000000000000001', ItemId: episode.Id, Type: 'Intro', StartTicks: 20_000_000, EndTicks: 900_000_000
     } ], TotalRecordCount: 1, StartIndex: 0 } }));
-    await page.addInitScript(() => localStorage.setItem('segmentTypeAction__Intro', 'AskToSkip'));
+    await page.route(/\/PlaybackInfo/, async route => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.MediaSources[0].HasSegments = true;
+        await route.fulfill({ response, json });
+    });
     await page.goto(`/web/#/details?id=${episode.Id}`);
     await page.getByRole('button', { name: /^(Play|Resume)/ }).first().click();
     await playing(page);
     const skip = page.getByRole('button', { name: /Skip Intro/i });
     await expect(skip).toBeVisible();
-    if (layout === 'tv') await page.keyboard.press('Enter');
-    else await skip.click();
-    await expect.poll(() => position(page)).toBeGreaterThan(29);
+    if (layout === 'tv') {
+        await expect(skip).toBeFocused();
+        await page.keyboard.press('Enter');
+    } else {
+        await skip.click();
+    }
+    await expect.poll(() => position(page)).toBeGreaterThan(89);
 });
 
-test('counts down to the next episode', async ({ page, library }) => {
+test('counts down to the next episode', async ({ page, library, layout }) => {
     const episode = await library.episode('Lighthouse Keepers', 1, 1);
     await page.goto(`/web/#/details?id=${episode.Id}`);
     await page.getByRole('button', { name: /^(Play|Resume)/ }).first().click();
     await playing(page);
     await video(page).evaluate((element: HTMLVideoElement) => {
-        element.currentTime = 100;
+        element.currentTime = 585;
     });
     await expect(page.locator('.upNextContainer')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.upNextContainer')).toContainText('S01E02');
-    await page.locator('.upNextContainer').getByRole('button', { name: /Start Now/i }).click();
+    if (layout === 'tv') await page.keyboard.press('Enter');
+    else await page.locator('.upNextContainer').getByRole('button', { name: /Start Now/i }).click();
     await expect(page.getByText(/Episode S01E02/).first()).toBeAttached();
     await playing(page);
 });

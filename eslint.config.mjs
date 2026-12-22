@@ -36,6 +36,9 @@ export default tseslint.config(
     // Global ignores
     {
         ignores: [
+            'e2e/.data',
+            'playwright-report',
+            'test-results',
             'node_modules',
             'coverage',
             'dist',
@@ -418,6 +421,15 @@ export default tseslint.config(
             'sonarjs/no-invariant-returns': 'warn',
             'sonarjs/no-nested-functions': 'off',
             'sonarjs/void-use': 'off'
+        }
+    },
+
+    // Browser tests: they run in Node and today's Chrome, on throwaway machines
+    {
+        files: [ 'e2e/**/*.{mjs,ts}', 'playwright.config.ts' ],
+        rules: {
+            'compat/compat': 'off',
+            'sonarjs/no-os-command-from-path': 'off'
         }
     }
 );

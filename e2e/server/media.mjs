@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const VERSION = '1';
+const VERSION = '2';
 
 const ffmpeg = args => execFileSync('ffmpeg', [ '-v', 'error', '-y', ...args ], { stdio: [ 'ignore', 'inherit', 'inherit' ] });
 
@@ -98,7 +98,7 @@ const show = (root, { title, year, seasons, colours }) => {
         for (let episode = 1; episode <= count; episode++) {
             const code = `S${season.padStart(2, '0')}E${String(episode).padStart(2, '0')}`;
             const base = join(folder, `Season ${season.padStart(2, '0')}`, `${title} ${code}`);
-            video(`${base}.mkv`, { length: 120, subs: [ 'eng' ], chapters: [ 'Opening', 'Story', 'Credits' ] });
+            video(`${base}.mkv`, { length: 620, rate: 5, subs: [ 'eng' ], chapters: [ 'Opening', 'Story', 'Credits' ] });
             image(`${base}-thumb.jpg`, '640x360', ...colours);
             write(`${base}.nfo`, `<?xml version="1.0" encoding="utf-8"?><episodedetails><title>Episode ${code}</title>`
                 + `<season>${season}</season><episode>${episode}</episode><plot>What happens in ${code}.</plot></episodedetails>`);

@@ -21,7 +21,7 @@ import { BottomBar, MobileTransport, SyncPlayIndicator, TopBar } from './OsdBars
 import { type FocusTarget, type OsdKeyContext, onOsdCommand, onOsdKey, type SheetKind } from './osdKeys';
 import ChapterSheet from './ChapterSheet';
 import TrackSheet from './TrackSheet';
-import { usePlayerStats, useSubtitleSync, useSyncPlayStatus, useUpNext } from './useVideoExtras';
+import { usePlayerStats, useSkipPrompt, useSubtitleSync, useSyncPlayStatus, useUpNext } from './useVideoExtras';
 import { useVideoPlayer } from './useVideoPlayer';
 import { OSD_HIDE_DELAY, SEEK_RUN_GAP, TICKS_PER_SECOND, clampTicks, getSeekStep, pickTrickplayInfo } from './videoOsd';
 
@@ -215,6 +215,9 @@ const VideoOsd: FC = () => {
         if (!isPinned && isVisible) scheduleHide();
     }, [ isPinned, isVisible, scheduleHide ]);
 
+    // TV: Skip intro takes the screen too, so that OK skips instead of pausing
+    useSkipPrompt(isTv, info.player, hide);
+
     const { focusRequest, clearFocusRequest } = osd;
     useEffect(() => {
         if (!focusRequest || !isVisible || isSheetOpen) return;
@@ -269,7 +272,8 @@ const VideoOsd: FC = () => {
                 key: getKeyName(event),
                 isSpace: event.key === ' ' || event.code === 'Space',
                 isShift: event.shiftKey,
-                targetTag: (event.target as HTMLElement | null)?.tagName
+                targetTag: (event.target as HTMLElement | null)?.tagName,
+                isOnPrompt: Boolean((event.target as HTMLElement | null)?.closest?.('.skip-button-container, .upNextContainer'))
             }, keyContext.current);
             if (handled) event.preventDefault();
         };

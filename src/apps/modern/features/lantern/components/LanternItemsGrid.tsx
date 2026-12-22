@@ -52,6 +52,9 @@ const LanternItemsGrid: FC<LanternItemsGridProps> = ({ items, viewType, imageTyp
     return (
         <Box
             sx={{
+                // The items container is a flex row: without a width, a library of a few titles shrinks to one column
+                width: '100%',
+                boxSizing: 'border-box',
                 pl: gutter,
                 pr: hasAlphabetPicker ? PICKER_ROOM[layout] : gutter,
                 pt: '16px'

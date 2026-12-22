@@ -2,6 +2,7 @@ import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
 import { PlayerEvent } from 'apps/legacy/features/playback/constants/playerEvent';
+import focusManager from 'components/focusManager';
 import { playbackManager } from 'components/playback/playbackmanager';
 import { pluginManager } from 'components/pluginManager';
 import SubtitleSync from 'components/subtitlesync/subtitlesync';
@@ -88,6 +89,31 @@ export function useUpNext(
     }, [ player, show ]);
 
     return isShowing;
+}
+
+/**
+ * TV: when the existing Skip button comes up (intro, recap…), hides the controls and puts focus on it. It only takes
+ * focus itself when nothing else has it, and Play/Pause usually does.
+ */
+export function useSkipPrompt(isTv: boolean, player: any, hideControls: () => void) {
+    useEffect(() => {
+        if (!isTv || !player) return;
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        const onPromptSkip = () => {
+            // After the button's own handler has shown it
+            timeout = setTimeout(() => {
+                const button = document.querySelector<HTMLElement>('.skip-button:not(.hide)');
+                if (!button) return;
+                hideControls();
+                focusManager.focus(button);
+            }, 0);
+        };
+        Events.on(player, PlayerEvent.PromptSkip, onPromptSkip);
+        return () => {
+            clearTimeout(timeout);
+            Events.off(player, PlayerEvent.PromptSkip, onPromptSkip);
+        };
+    }, [ hideControls, isTv, player ]);
 }
 
 /**

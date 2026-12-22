@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, playing, position, test } from '../fixtures';
+import { expect, playing, position, subtitle, test } from '../fixtures';
 
 /** What has focus, as a viewer would name it. */
 const focused = (page: Page) => page.evaluate(() => {
@@ -27,7 +27,7 @@ const moveTo = async (page: Page, key: string, target: RegExp, limit = 15) => {
 // The exit criterion of Phases 3 to 5 in docs/DESIGN_PLAN.md, with keys only
 test('everything by remote', async ({ page, library }) => {
     test.slow();
-    void library;
+    await library.reset();
     await page.goto('/web/#/home');
     await expect.poll(() => focused(page)).toMatch(/^Play/);
 
@@ -36,8 +36,8 @@ test('everything by remote', async ({ page, library }) => {
     await moveTo(page, 'ArrowDown', /^Films/);
     await press(page, 'Enter');
     await expect(page).toHaveURL(/movies/);
-    await expect.poll(() => focused(page)).not.toBe('');
-    await moveTo(page, 'ArrowDown', /Harbour Lights/);
+    await expect(page.getByRole('link', { name: /Harbour Lights/ })).toBeVisible();
+    await moveTo(page, 'ArrowRight', /Harbour Lights/, 3);
     await press(page, 'Enter');
     await expect(page.getByRole('heading', { name: 'Harbour Lights' })).toBeVisible();
     await expect.poll(() => focused(page)).toMatch(/^Play/);
@@ -51,7 +51,7 @@ test('everything by remote', async ({ page, library }) => {
     await moveTo(page, 'ArrowDown', /English.*SUBRIP/i);
     await press(page, 'Enter');
     await press(page, 'Escape');
-    await expect(page.getByText(/^eng line \d+$/)).toBeVisible();
+    await expect.poll(() => subtitle(page)).toMatch(/eng line \d+/);
     await press(page, 'Escape');
 
     const before = await position(page);
@@ -74,11 +74,12 @@ test('everything by remote', async ({ page, library }) => {
     await moveTo(page, 'ArrowDown', /^Shows/);
     await press(page, 'Enter');
     await expect(page).toHaveURL(/#\/tv/);
-    await moveTo(page, 'ArrowDown', /Lighthouse Keepers/);
+    await expect(page.getByRole('link', { name: /Lighthouse Keepers/ })).toBeVisible();
+    await moveTo(page, 'ArrowRight', /Lighthouse Keepers/, 3);
     await press(page, 'Enter');
     await expect(page.getByRole('heading', { name: 'Lighthouse Keepers' })).toBeVisible();
     await expect.poll(() => focused(page)).toMatch(/^Play/);
-    await moveTo(page, 'ArrowDown', /Season 1/);
+    await moveTo(page, 'ArrowDown', /Specials/, 5);
     await moveTo(page, 'ArrowRight', /Season 2/);
     await press(page, 'Enter');
     await moveTo(page, 'ArrowDown', /S02E01/);

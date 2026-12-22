@@ -167,6 +167,8 @@
     "Firefox ESR"
   ],
   "scripts": {
+    "e2e": "playwright test",
+    "e2e:server": "node e2e/server/jellyfin.mjs",
     "start": "npm run serve",
     "serve": "webpack serve --config webpack.dev.js",
     "build:analyze": "cross-env NODE_ENV=\"production\" webpack --config webpack.analyze.js",

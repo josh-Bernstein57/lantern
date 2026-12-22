@@ -56,17 +56,19 @@ function readInfo(player: any, isFetching: boolean, hasPlaylist: boolean): Video
             audioIndex: playbackManager.getAudioStreamIndex(player) as number | undefined,
             subtitleTracks,
             subtitleIndex: subtitleIndex ?? -1,
+            // Players for other devices (this app's remote control, Chromecast) don't have all of a local one's methods
             canUseSecondarySubtitles: Boolean(
-                playbackManager.playerHasSecondarySubtitleSupport(player)
+                player.supports
+                && playbackManager.playerHasSecondarySubtitleSupport(player)
                 && subtitleTracks.length > 1
                 && secondaryTracks.length > 0
                 && currentSubtitle
                 && playbackManager.trackHasSecondarySubtitleSupport(currentSubtitle, player)
             ),
             secondarySubtitleTracks: secondaryTracks,
-            secondarySubtitleIndex: playbackManager.getSecondarySubtitleStreamIndex(player) ?? -1,
+            secondarySubtitleIndex: (player.isLocalPlayer ? playbackManager.getSecondarySubtitleStreamIndex(player) : undefined) ?? -1,
             canTranscode: Boolean(state.MediaSource?.SupportsTranscoding),
-            isFullscreen: Boolean(playbackManager.isFullscreen(player)),
+            isFullscreen: Boolean(player.isLocalPlayer && playbackManager.isFullscreen(player)),
             isFetching,
             hasPlaylist
         };
@@ -75,6 +77,13 @@ function readInfo(player: any, isFetching: boolean, hasPlaylist: boolean): Video
         return { ...EMPTY_INFO, player };
     }
 }
+
+/** The tracks in use now, to notice a switch. */
+const readTracks = (player: any) => [
+    playbackManager.getAudioStreamIndex(player),
+    playbackManager.getSubtitleStreamIndex(player),
+    player.isLocalPlayer ? playbackManager.getSecondarySubtitleStreamIndex(player) : undefined
+].join();
 
 const PLAYER_EVENTS = [ 'playbackstart', 'statechange', 'mediastreamschange', 'fullscreenchange', 'playbackstop' ];
 
@@ -91,9 +100,16 @@ export function useVideoPlayer() {
         let hasPlaylist = false;
         let loadingTimeout: ReturnType<typeof setTimeout> | undefined;
         let isActive = true;
+        let tracks = '';
 
         const update = () => {
-            if (isActive) setInfo(readInfo(player, isFetching, hasPlaylist));
+            if (!isActive) return;
+            tracks = player ? readTracks(player) : '';
+            setInfo(readInfo(player, isFetching, hasPlaylist));
+        };
+        // Players change tracks without saying so (and only once the new stream is asked for), so watch for it
+        const onTimeUpdate = () => {
+            if (readTracks(player) !== tracks) update();
         };
         const updatePlaylist = () => {
             playbackManager.getPlaylist(player).then((items: unknown[]) => {
@@ -128,6 +144,7 @@ export function useVideoPlayer() {
             ...PLAYER_EVENTS.map(name => [ name, onChange ] as [string, () => void]),
             [ 'beginFetch', onBeginFetch ],
             [ 'endFetch', onEndFetch ],
+            [ 'timeupdate', onTimeUpdate ],
             [ 'waiting', onWaiting ],
             [ 'canplay', onCanPlay ]
         ];

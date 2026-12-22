@@ -89,6 +89,15 @@ export const playing = async (page: Page) => {
         elements.some(element => !(element as HTMLVideoElement).paused && (element as HTMLVideoElement).currentTime > 0.3)), { timeout: 30_000 }).toBe(true);
 };
 
+/** The subtitle on screen: drawn by the browser from the video's text track, or by Lantern as an element. */
+export const subtitle = (page: Page) => video(page).evaluate((element: HTMLVideoElement) => {
+    const cues = Array.from(element.textTracks)
+        .filter(track => track.mode !== 'disabled')
+        .flatMap(track => Array.from(track.activeCues ?? []) as VTTCue[])
+        .map(cue => cue.text);
+    return [ ...cues, document.querySelector('.videoSubtitles')?.textContent ?? '' ].join(' ').trim();
+});
+
 export const test = base.extend<LanternOptions & { library: Library, errors: string[] }>({
     layout: [ 'desktop', { option: true } ],
     library: async ({ context, layout }, use, info) => {

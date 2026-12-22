@@ -122,6 +122,13 @@ choose.
 **Update Lantern** whenever you like: right-click the Jellyfin tray icon, choose **Exit**, paste the same
 PowerShell lines again, then start Jellyfin from the Start menu.
 
+**Go back a version:** every stable version stays on the
+[releases page](https://github.com/josh-Bernstein57/lantern/releases). Paste the same lines with
+`latest/download` replaced by the version you want, such as `download/lantern-v0.6.0`.
+
+**Try the beta:** replace `latest/download` with `download/web-beta`. It changes with every improvement, before
+it has been tried on real TVs, so keep it off the server your household relies on.
+
 **Updating Jellyfin** works as normal: right-click the tray icon, **Exit**, then run the new installer.
 Lantern stays in place.
 

@@ -35,7 +35,7 @@ const SeasonTabs: FC<SeasonTabsProps> = ({ seasons, selectedId, onSelect }) => {
                 py: '8px',
                 px: gutter,
                 scrollPaddingLeft: gutter,
-                '& > *': { flexShrink: 0 },
+                '&& > *': { flexShrink: 0 },
                 '& > * + *': { marginLeft: layout === 'tv' ? '16px' : '8px' }
             }}
         >
