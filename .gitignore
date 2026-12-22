@@ -27,5 +27,5 @@ storybook-static
 
 # browser tests
 e2e/.data*
-test-results
-playwright-report
+test-results*
+playwright-report*

@@ -2,7 +2,7 @@
 // what they were given, so tests can tell what the plugin sent.
 import { createServer } from 'node:http';
 
-export const HELPERS_PORT = 8198;
+export const HELPERS_PORT = Number(process.env.E2E_HELPERS_PORT ?? 8198);
 export const SEERR_KEY = 'made-up-key-for-tests';
 
 const CONCEPTS = [ /light|keeper|harbour|coast/i, /space|signal|planet|stars/i, /boat|paper|children|river/i ];

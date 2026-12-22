@@ -66,8 +66,9 @@ public partial class Recaps : IDisposable
 
     /// <summary>Takes the words out of WebVTT subtitles.</summary>
     /// <param name="subtitles">The subtitles.</param>
+    /// <param name="end">Where to stop, in ticks. Servers differ on lines that start right there, and one could give something away.</param>
     /// <returns>What is said, a line each.</returns>
-    public static string GetDialogue(string subtitles)
+    public static string GetDialogue(string subtitles, long end)
     {
         var dialogue = new StringBuilder();
         var isInCue = false;
@@ -77,7 +78,7 @@ public partial class Recaps : IDisposable
             var line = raw.Trim('\r', ' ', '\uFEFF');
             if (line.Contains("-->", StringComparison.Ordinal))
             {
-                isInCue = true;
+                isInCue = GetStart(line) < end;
             }
             else if (line.Length == 0)
             {
@@ -160,6 +161,21 @@ public partial class Recaps : IDisposable
         {
             _oneAtATime.Release();
         }
+    }
+
+    /// <summary>When a line starts, in ticks; never when that can't be read, so that it's left out.</summary>
+    private static long GetStart(string timing)
+    {
+        var start = timing[..timing.IndexOf("-->", StringComparison.Ordinal)].Trim();
+        // Hours are optional
+        var full = start.Count(character => character == ':') == 1 ? "00:" + start : start;
+        var parts = full.Split(':');
+        return parts.Length == 3
+            && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var hours)
+            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var minutes)
+            && double.TryParse(parts[2], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var seconds)
+            ? (long)((((hours * 60) + minutes) * 60 + seconds) * TimeSpan.TicksPerSecond)
+            : long.MaxValue;
     }
 
     /// <inheritdoc />
@@ -261,7 +277,7 @@ public partial class Recaps : IDisposable
     {
         var stream = await _subtitles.GetSubtitles(video, sourceId, streamIndex, "vtt", start, end, true, cancellationToken).ConfigureAwait(false);
         using var reader = new StreamReader(stream);
-        var dialogue = GetDialogue(await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false));
+        var dialogue = GetDialogue(await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false), end);
         // Local models often read little at a time
         return dialogue.Length > MaxDialogueLength ? dialogue[..MaxDialogueLength] : dialogue;
     }
