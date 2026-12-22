@@ -1,13 +1,12 @@
-import { pbkdf2 } from '@noble/hashes/pbkdf2';
-import { sha256 } from '@noble/hashes/sha256';
-import { bytesToHex, randomBytes, utf8ToBytes } from '@noble/hashes/utils';
+import { pbkdf2 } from 'fast-sha256';
 
 /*
  * A profile's PIN keeps the rest of the household out of it on a shared screen. It's kept with the user's
  * preferences on the server, salted and hashed, so it applies on every device. It is no replacement for a password:
  * four digits can be guessed by anyone who can read the hash.
  *
- * Hashed in JavaScript: the browser's own functions only work over HTTPS, which few home servers have.
+ * Hashed in JavaScript: the browser's own functions only work over HTTPS, which few home servers have. The library is
+ * one that runs on old TVs (no BigInt).
  */
 
 export const PIN_LENGTH = 4;
@@ -18,11 +17,16 @@ export const PIN_KEY = 'lanternPin';
 const ROUNDS = 5000;
 const SALT_BYTES = 8;
 
-const hash = (pin: string, salt: string) => bytesToHex(pbkdf2(sha256, utf8ToBytes(pin), utf8ToBytes(salt), { c: ROUNDS, dkLen: 32 }));
+const toHex = (bytes: Uint8Array) => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+/** Only for the digits of a PIN and hexadecimal salts, so one byte a character. */
+const toBytes = (text: string) => Uint8Array.from(text, character => character.charCodeAt(0));
+
+/** Standard PBKDF2 with SHA-256, which the Lantern plugin checks too. */
+const hash = (pin: string, salt: string) => toHex(pbkdf2(toBytes(pin), toBytes(salt), ROUNDS, 32));
 
 /** What to store for a PIN. */
 export function protectPin(pin: string) {
-    const salt = bytesToHex(randomBytes(SALT_BYTES));
+    const salt = toHex(crypto.getRandomValues(new Uint8Array(SALT_BYTES)));
     return `${salt}:${hash(pin, salt)}`;
 }
 

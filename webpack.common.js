@@ -204,7 +204,6 @@ const config = {
                     path.resolve(__dirname, 'node_modules/@mui/system'),
                     path.resolve(__dirname, 'node_modules/@mui/utils'),
                     path.resolve(__dirname, 'node_modules/@mui/x-date-pickers'),
-                    path.resolve(__dirname, 'node_modules/@noble/hashes'),
                     path.resolve(__dirname, 'node_modules/@react-hook/latest'),
                     path.resolve(__dirname, 'node_modules/@react-hook/passive-layout-effect'),
                     path.resolve(__dirname, 'node_modules/@react-hook/resize-observer'),

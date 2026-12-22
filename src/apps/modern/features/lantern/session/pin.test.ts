@@ -17,6 +17,10 @@ describe('PINs', () => {
         expect(isPinRight('2468', '')).toBe(false);
     });
 
+    it('are hashed the standard way, so the plugin can check them', () => {
+        expect(isPinRight('2468', '0011223344556677:18e33520a688b8566e8050cfc1dfe433fcb193f63d417b89c8b20d6228efe183')).toBe(true);
+    });
+
     it('make you wait after five wrong ones, even with the right one', () => {
         const stored = protectPin('2468');
         for (let i = 0; i < 5; i++) expect(tryPin('me', '0000', stored, 1000)).toBe(false);
