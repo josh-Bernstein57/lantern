@@ -12,12 +12,18 @@ namespace Jellyfin.Plugin.Lantern.Ai;
 /// <summary>What the library's films and shows are about, to search by description.</summary>
 public class LibraryIndex : IDisposable
 {
-    private const int FormatVersion = 1;
+    private const int FormatVersion = 2;
     private const int BatchSize = 16;
     private const int MaxTextLength = 2000;
 
-    /// <summary>How much worse than the best match a title may be. Scores differ per model, so there's no fixed bar.</summary>
-    private const float Leeway = 0.1f;
+    /// <summary>
+    /// How far a match stands out: from 0, like the library's middle title, to 1, the same text. Scores as such differ
+    /// per model. Measured with nomic-embed-text and embeddinggemma: what fits is at 0.27 or more, what doesn't at 0.23 or less.
+    /// </summary>
+    private const float MinDistinction = 0.25f;
+
+    /// <summary>With fewer titles the middle one says little.</summary>
+    private const int MinTitles = 5;
 
     private readonly ILibraryManager _library;
     private readonly AiClient _ai;
@@ -57,20 +63,20 @@ public class LibraryIndex : IDisposable
         var scores = Entries
             .Where(entry => entry.Value.Vector.Length == query.Length)
             .Select(entry => (Id: entry.Key, Score: Dot(entry.Value.Vector, query)))
-            .OrderByDescending(match => match.Score);
+            .OrderByDescending(match => match.Score)
+            .ToList();
+        var middle = scores.Count < MinTitles ? 0 : scores[scores.Count / 2].Score;
 
         var found = new List<Guid>();
-        float? best = null;
         foreach (var (id, score) in scores)
         {
-            if (found.Count == limit || score < best - Leeway)
+            if (found.Count == limit || score - middle < MinDistinction * (1 - middle))
             {
                 break;
             }
 
             if (_library.GetItemById(id)?.IsVisibleStandalone(user) == true)
             {
-                best ??= score;
                 found.Add(id);
             }
         }

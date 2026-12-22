@@ -142,6 +142,12 @@ test('makes subtitles for a film without any', async ({ library }) => {
         const { MediaStreams } = await library.call(`/Items/${film.Id}?userId=${library.session.userId}`);
         return MediaStreams.filter((stream: { Type: string }) => stream.Type === 'Subtitle').map((stream: { Language: string }) => stream.Language);
     }, { timeout: 30_000 }).toEqual([ 'eng' ]);
+    const { MediaStreams } = await library.call(`/Items/${film.Id}?userId=${library.session.userId}`);
+    const made = MediaStreams.find((stream: { Type: string }) => stream.Type === 'Subtitle');
+    const text = await (await fetch(`http://${HOST}:${process.env.E2E_PORT}/Videos/${film.Id}/${film.Id}/Subtitles/${made.Index}/0/Stream.srt?ApiKey=${token}`)).text();
+    expect(text).toContain('Then we leave.');
+    // Notes of the model's, not something said
+    expect(text).not.toContain('Music');
 });
 
 test('opens the profiles of the household without a password, with the PIN checked by the server', async ({ page, library, layout }) => {

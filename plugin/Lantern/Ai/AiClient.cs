@@ -45,9 +45,10 @@ public partial class AiClient
     {
         var model = Plugin.Config.EmbeddingModel;
         var prefix = string.Empty;
-        if (model.Contains("nomic", StringComparison.OrdinalIgnoreCase))
+        // Nomic's own prefixes are left out on purpose: with them, what fits stands out less
+        if (model.Contains("embeddinggemma", StringComparison.OrdinalIgnoreCase))
         {
-            prefix = isQuery ? "search_query: " : "search_document: ";
+            prefix = isQuery ? "task: search result | query: " : "title: none | text: ";
         }
 
         var input = new JsonArray(texts.Select(text => (JsonNode)(prefix + text)).ToArray());
@@ -101,11 +102,15 @@ public partial class AiClient
             var answer = await PostAsync(Plugin.Config.SpeechUrl, "audio/transcriptions", form, cancellationToken).ConfigureAwait(false);
             var lines = (answer["segments"]?.AsArray() ?? [])
                 .Select(line => new SpokenLine(line!["start"]!.GetValue<double>(), line["end"]!.GetValue<double>(), line["text"]!.GetValue<string>().Trim()))
-                .Where(line => line.Text.Length > 0)
+                .Where(line => line.Text.Length > 0 && !Noise().IsMatch(line.Text))
                 .ToList();
             return (answer["language"]?.GetValue<string>(), lines);
         }
     }
+
+    /// <summary>What speech models write where nobody speaks: [BLANK_AUDIO], (upbeat music), ♪.</summary>
+    [GeneratedRegex(@"^(?:\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|[♪♫\s.\-])+$")]
+    private static partial Regex Noise();
 
     /// <summary>Asks Ollama to give the graphics card's memory back now, not in five minutes. Other servers ignore it.</summary>
     /// <returns>A task.</returns>

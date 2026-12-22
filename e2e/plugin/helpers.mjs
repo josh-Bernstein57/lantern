@@ -51,7 +51,7 @@ export const startHelpers = async ({ userIds }) => {
             const content = instructions.startsWith('You get a stretch') ? `Part from "${lines[0]}" to "${lines[lines.length - 1]}".` : `<think>Hm.</think>Recap of: ${text}`;
             return { choices: [ { message: { content } } ] };
         }
-        return { language: 'english', segments: [ { start: 1, end: 3, text: ' The tide is coming in.' }, { start: 4, end: 6.5, text: 'Then we leave.' } ] };
+        return { language: 'english', segments: [ { start: 1, end: 3, text: ' The tide is coming in.' }, { start: 4, end: 6.5, text: 'Then we leave.' }, { start: 7, end: 9, text: ' [Music]' } ] };
     };
 
     const server = createServer(async (request, response) => {

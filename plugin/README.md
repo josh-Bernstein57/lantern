@@ -34,7 +34,7 @@ Everything below is off until you set it up.
 Any server with an OpenAI-style API on your own network works. With [Ollama](https://ollama.com) on the same PC:
 
 ```sh
-ollama pull nomic-embed-text
+ollama pull embeddinggemma
 ```
 
 ```sh
@@ -42,7 +42,8 @@ ollama pull llama3.1:8b
 ```
 
 Address: `http://localhost:11434`. Ollama can't make subtitles; that takes a speech recognition server with
-`/v1/audio/transcriptions`, such as [Speaches](https://github.com/speaches-ai/speaches).
+`/v1/audio/transcriptions`, such as [Speaches](https://github.com/speaches-ai/speaches), or [whisper.cpp](https://github.com/ggml-org/whisper.cpp)'s
+server, started with `--inference-path /v1/audio/transcriptions --convert -l auto`.
 
 AI and video conversion share the graphics card. Reading descriptions and making subtitles wait until nobody is
 watching, and stop when someone starts. Recaps wait while a video is being converted.
