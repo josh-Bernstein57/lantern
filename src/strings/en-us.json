@@ -1083,6 +1083,8 @@
     "LanternMyList": "My List",
     "LanternAudioAndSubtitles": "Audio and subtitles",
     "LanternQualityAndMore": "Quality, speed and more",
+    "LanternQuickConnectHelp": "On a device where you're signed in, open Quick Connect in your settings and enter this code.",
+    "LanternWhoIsWatching": "Who's watching?",
     "LanternRemoteVideo": "Playing on {0}",
     "LanternNothingPlaying": "Nothing is playing",
     "LanternNowPlaying": "Now playing",
