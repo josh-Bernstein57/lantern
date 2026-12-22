@@ -28,8 +28,9 @@ import { ServerConnections } from 'lib/jellyfin-apiclient';
 import appSettings from 'scripts/settings/appSettings';
 import Dashboard from 'utils/dashboard';
 
-import PinEntry from './PinEntry';
-import { forgetProfile, getSavedProfiles, mergeProfiles, type OpenedProfile, openProfile, type SavedProfile } from './profiles';
+import { getStatus, openHouseholdProfile } from '../plugin/api';
+import PinEntry, { tryStored } from './PinEntry';
+import { findHousehold, type Household, forgetProfile, getSavedProfiles, mergeProfiles, openProfile, type SavedProfile } from './profiles';
 import SessionCard, { focusSx } from './SessionCard';
 import { finishSignIn, getSignInError, getTargetUrl, SIGN_IN_ERROR_KEYS, signInByName, startQuickConnect } from './signIn';
 
@@ -289,6 +290,28 @@ function getUserImageUrl(api: Api | undefined, user: UserDto, size: number) {
     return getImageApi(api).getUserImageUrl(user, { width: Math.round(size * (window.devicePixelRatio || 1)) });
 }
 
+/** The people who can open their profile here: those who stayed signed in, and the rest of the household. */
+function useProfiles(api: Api | undefined, serverId: string | undefined, listed: UserDto[] | undefined) {
+    const saved = useMemo(() => getSavedProfiles(api && serverId), [ api, serverId ]);
+    // Not a query: those are written to the browser's storage, where a connection has no place
+    const [ household, setHousehold ] = useState<Household | null>(null);
+    useEffect(() => {
+        if (!serverId || !saved.length) return;
+        let isWanted = true;
+        void findHousehold(serverId).then(found => {
+            if (isWanted) setHousehold(found);
+        });
+        return () => {
+            isWanted = false;
+        };
+    }, [ saved, serverId ]);
+    const people = useMemo(() => mergeProfiles(
+        mergeProfiles(listed ?? [], saved),
+        (household?.members ?? []).map(({ Id, Name, PrimaryImageTag }) => ({ id: Id, name: Name, imageTag: PrimaryImageTag ?? undefined }))
+    ), [ household, listed, saved ]);
+    return { saved, household, people };
+}
+
 /** No one listed on the server: straight to name and password, as before. */
 function getShownMode(mode: Mode, isNobodyListed: boolean): Mode {
     return mode === 'users' && isNobodyListed ? 'manual' : mode;
@@ -323,9 +346,9 @@ const LoginPage: FC = () => {
     const { error, setError, isBusy, signIn } = useSignIn(serverId, targetUrl, () => setPassword(''));
     const firstTileRef = useRef<HTMLButtonElement>(null);
 
-    const profiles = useMemo(() => getSavedProfiles(api && serverId), [ api, serverId ]);
-    const people = useMemo(() => mergeProfiles(users.data ?? [], profiles), [ profiles, users.data ]);
-    const [ opened, setOpened ] = useState<OpenedProfile>();
+    const { saved: profiles, household, people } = useProfiles(api, serverId, users.data);
+    /** Checks the PIN of the person picked. */
+    const [ onTryPin, setOnTryPin ] = useState<(pin: string) => Promise<number | undefined>>();
     const hasUsers = people.length > 0;
     const shownMode = getShownMode(mode, users.isSuccess && !hasUsers);
 
@@ -348,11 +371,15 @@ const LoginPage: FC = () => {
     const openSaved = async (profile: SavedProfile) => {
         try {
             const next = await openProfile(serverId!, profile);
+            const onRight = () => finishSignIn(next.result, targetUrl, true);
             if (next.pin) {
-                setOpened(next);
+                const onTry = tryStored(profile.id, next.pin, () => {
+                    void onRight();
+                });
+                setOnTryPin(() => onTry);
                 goTo('pin');
             } else {
-                await finishSignIn(next.result, targetUrl, true);
+                await onRight();
             }
             return true;
         } catch (err) {
@@ -362,10 +389,34 @@ const LoginPage: FC = () => {
         }
     };
 
+    /** Opens the profile of someone in the household, who hasn't signed in here; the server checks the PIN. */
+    const openMember = async (id: string) => {
+        const member = household?.members.find(({ Id }) => Id === id);
+        if (!household || !member || member.NeedsPassword) return false;
+        const onTry = async (pin?: string) => {
+            try {
+                await finishSignIn(await openHouseholdProfile(household.api, id, pin), targetUrl, true);
+            } catch (err) {
+                if (getStatus(err) === 401) return (err as { response: { data?: { Wait?: number } } }).response.data?.Wait ?? 0;
+                console.error('[Lantern sign-in] the profile did not open', err);
+                goTo('password');
+                setError(globalize.translate(SIGN_IN_ERROR_KEYS[getSignInError(err)]));
+            }
+        };
+        if (member.HasPin) {
+            setOnTryPin(() => onTry);
+            goTo('pin');
+        } else {
+            await onTry();
+        }
+        return true;
+    };
+
     const onPickUser = async (picked: UserDto) => {
         setUser(picked);
         const saved = profiles.find(({ id }) => id === picked.Id);
         if (saved && await openSaved(saved)) return;
+        if (await openMember(picked.Id!)) return;
         // eslint-disable-next-line @typescript-eslint/no-deprecated -- what the existing page goes by for public users
         if (picked.HasPassword !== false) goTo('password');
         else void signIn(picked.Name ?? '', '');
@@ -401,16 +452,10 @@ const LoginPage: FC = () => {
                 }}
             />
         );
-    } else if (shownMode === 'pin' && opened?.pin) {
+    } else if (shownMode === 'pin' && user && onTryPin) {
         body = (
             <>
-                <PinEntry
-                    userId={opened.result.User!.Id!}
-                    stored={opened.pin}
-                    onRight={() => {
-                        void finishSignIn(opened.result, targetUrl, true);
-                    }}
-                />
+                <PinEntry userId={user.Id!} onTry={onTryPin} />
                 <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
                     <Button color='inherit' onClick={() => goTo('password')} sx={focusSx(isTv)}>{globalize.translate('LanternUsePassword')}</Button>
                     <Button color='inherit' onClick={() => goTo('users')} sx={focusSx(isTv)}>{globalize.translate('ButtonCancel')}</Button>

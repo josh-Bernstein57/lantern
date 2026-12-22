@@ -169,6 +169,8 @@
   ],
   "scripts": {
     "e2e": "playwright test",
+    "build:plugin": "node scripts/pack-plugin.mjs",
+    "e2e:plugin": "playwright test -c playwright.plugin.config.ts",
     "e2e:server": "node e2e/server/jellyfin.mjs",
     "start": "npm run serve",
     "serve": "webpack serve --config webpack.dev.js",

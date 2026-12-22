@@ -28,4 +28,12 @@ E2E_KEEP=1 npm run e2e
 remote-only walkthrough from [the design plan](../docs/DESIGN_PLAN.md), with keys only. It doesn't replace trying a
 real TV: speed, the remote's own media keys and the TV's video decoding aren't covered.
 
+`plugin/` tests the [Lantern plugin](../plugin/README.md) on a server of its own, with stand-ins for Seerr and the AI
+servers. It needs the .NET 10 SDK and `zip`:
+
+```sh
+npm run build:production && npm run build:plugin
+npm run e2e:plugin
+```
+
 The accounts in `server/users.json` exist only on the throwaway server.

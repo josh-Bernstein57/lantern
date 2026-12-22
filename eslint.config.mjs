@@ -36,7 +36,8 @@ export default tseslint.config(
     // Global ignores
     {
         ignores: [
-            'e2e/.data',
+            'e2e/.data*',
+            'plugin',
             'playwright-report',
             'test-results',
             'node_modules',
@@ -426,7 +427,7 @@ export default tseslint.config(
 
     // Browser tests: they run in Node and today's Chrome, on throwaway machines
     {
-        files: [ 'e2e/**/*.{mjs,ts}', 'playwright.config.ts' ],
+        files: [ 'e2e/**/*.{mjs,ts}', 'playwright*.config.ts' ],
         rules: {
             'compat/compat': 'off',
             'sonarjs/no-os-command-from-path': 'off'

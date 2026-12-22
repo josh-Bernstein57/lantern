@@ -12,6 +12,7 @@ Jellyfin servers and aims to give them a modern, cinematic interface for desktop
 
 - Design plan and roadmap: [docs/DESIGN_PLAN.md](docs/DESIGN_PLAN.md)
 - Every upstream file Lantern changes: [CHANGES-FORK.md](CHANGES-FORK.md)
+- **Install Lantern on a server you already have, as a plugin:** [plugin/README.md](plugin/README.md)
 - **Run Jellyfin + Lantern on a Synology NAS:** [deploy/synology/README.md](deploy/synology/README.md)
 - **Run Jellyfin + Lantern on a Windows PC with an NVIDIA GPU, media on a NAS:** [deploy/windows/README.md](deploy/windows/README.md)
 - Testing on TV: [docs/TV_TESTING.md](docs/TV_TESTING.md)

@@ -18,6 +18,7 @@ export const ASYNC_USER_ROUTES: AsyncRoute[] = [
     { path: 'boxsets', type: AppType.Modern },
     // Where an invitation to watch together leads
     { path: 'party', type: AppType.Modern },
+    { path: 'requests', type: AppType.Modern },
     { path: 'playlists', type: AppType.Modern },
     { path: 'mixed', type: AppType.Modern },
     // Lantern's settings, one page at the existing addresses; the existing pages with the interface off (see routes/user)

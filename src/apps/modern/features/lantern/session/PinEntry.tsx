@@ -8,30 +8,35 @@ import PinPad from './PinPad';
 
 interface PinEntryProps {
     userId: string;
-    /** The PIN as stored. */
-    stored: string;
-    onRight: () => void;
+    /** Checks a PIN and goes on when it's right; else gives how many seconds to wait before the next try. */
+    onTry: (pin: string) => Promise<number | undefined>;
 }
 
-/** Asks for a profile's PIN; after several wrong ones, only every half minute. */
-const PinEntry: FC<PinEntryProps> = ({ userId, stored, onRight }) => {
+/** Checks PINs on this device, against the one stored with the profile. */
+export const tryStored = (userId: string, stored: string, onRight: () => void) => (pin: string) => {
+    if (!tryPin(userId, pin, stored)) return Promise.resolve(getPinWait(userId));
+    onRight();
+    return Promise.resolve(undefined);
+};
+
+/** Asks for a profile's PIN; after several wrong ones, there's a wait. */
+const PinEntry: FC<PinEntryProps> = ({ userId, onTry }) => {
     const [ isWrong, setIsWrong ] = useState(false);
     const [ wait, setWait ] = useState(() => getPinWait(userId));
 
     useEffect(() => {
         if (!wait) return;
-        const timer = setTimeout(() => setWait(getPinWait(userId)), 1000);
+        const timer = setTimeout(() => setWait(wait - 1), 1000);
         return () => clearTimeout(timer);
-    }, [ userId, wait ]);
+    }, [ wait ]);
 
     const onComplete = useCallback((pin: string) => {
-        if (tryPin(userId, pin, stored)) {
-            onRight();
-            return;
-        }
-        setIsWrong(true);
-        setWait(getPinWait(userId));
-    }, [ onRight, stored, userId ]);
+        void onTry(pin).then(seconds => {
+            if (seconds === undefined) return;
+            setIsWrong(true);
+            setWait(seconds);
+        });
+    }, [ onTry ]);
 
     let message = '';
     if (wait) message = globalize.translate('LanternPinWait', wait);

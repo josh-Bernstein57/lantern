@@ -50,9 +50,18 @@ jobs:
       - name: Browser tests
         run: npm run e2e
 
+      # The .NET SDK comes with the runner
+      - name: Pack the plugin
+        run: npm run build:plugin
+
+      - name: Plugin tests
+        run: npm run e2e:plugin
+
       - name: Server log
         if: failure()
-        run: docker logs lantern-e2e 2>&1 | tail -100 || true
+        run: |
+          docker logs lantern-e2e-8196 2>&1 | tail -100 || true
+          docker logs lantern-e2e-8197 2>&1 | tail -100 || true
 
       - name: Upload the report and screenshots
         if: always()

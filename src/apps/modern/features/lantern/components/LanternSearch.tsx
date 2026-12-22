@@ -24,6 +24,7 @@ import { MOTION, RADIUS, TV } from 'themes/lantern/tokens';
 
 import { useGenresAndTags } from '../hooks/useGenresAndTags';
 import { useSearchSuggestions } from '../hooks/useSearchSuggestions';
+import SearchExtras, { useSearchExtras } from '../plugin/SearchExtras';
 import { getSearchShape } from '../utils/searchShape';
 import { PAGE_GUTTER } from './Billboard';
 import ItemCard from './ItemCard';
@@ -186,10 +187,12 @@ interface ResultsProps {
     query: string;
     parentId?: string;
     collectionType?: CollectionType;
+    /** Something else was found, so there's no need to say that nothing was. */
+    hasMore: boolean;
 }
 
 /** One row per kind of result: films, shows, episodes, people and so on. */
-const Results: FC<ResultsProps> = ({ query, parentId, collectionType }) => {
+const Results: FC<ResultsProps> = ({ query, parentId, collectionType, hasMore }) => {
     const { data, isPending } = useSearchItems(parentId, collectionType, query.trim());
     const layout = useLayoutMode();
     const gutter = useGutter();
@@ -197,6 +200,7 @@ const Results: FC<ResultsProps> = ({ query, parentId, collectionType }) => {
     if (isPending) return <Busy />;
 
     if (!data?.length) {
+        if (hasMore) return null;
         return (
             <Box sx={{ px: gutter, py: '48px', textAlign: 'center' }} role='status'>
                 <Typography variant='h6' component='p'>{globalize.translate('SearchResultsEmpty', query)}</Typography>
@@ -254,6 +258,7 @@ const LanternSearch: FC = () => {
     const [ debouncedQuery ] = useDebounceValue(query, SEARCH_DELAY_MS);
     const layout = useLayoutMode();
     const gutter = useGutter();
+    const extras = useSearchExtras(debouncedQuery, !parentId && !collectionType);
 
     return (
         <Page
@@ -267,7 +272,10 @@ const LanternSearch: FC = () => {
                 </Box>
                 <Subjects query={debouncedQuery} parentId={parentId} />
                 {debouncedQuery.trim() ? (
-                    <Results query={debouncedQuery} parentId={parentId} collectionType={collectionType} />
+                    <>
+                        <Results query={debouncedQuery} parentId={parentId} collectionType={collectionType} hasMore={extras.hasAny} />
+                        <SearchExtras extras={extras} gutter={gutter} />
+                    </>
                 ) : (
                     <Suggestions parentId={parentId} />
                 )}

@@ -7,6 +7,7 @@ import { getUserApi } from '@jellyfin/sdk/lib/utils/api/user-api';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import { persister, queryClient } from 'utils/query/queryClient';
 
+import { getHousehold, getStatus, type HouseholdProfile } from '../plugin/api';
 import { PIN_KEY, setUnlocked } from './pin';
 
 /*
@@ -51,7 +52,7 @@ export const forgetProfile = (serverId: string, userId: string) => (
 );
 
 /** The people to show at "Who's watching?": those the server lists, and those saved here that it hides. */
-export function mergeProfiles(users: UserDto[], profiles: SavedProfile[]): UserDto[] {
+export function mergeProfiles(users: UserDto[], profiles: Pick<SavedProfile, 'id' | 'name' | 'imageTag'>[]): UserDto[] {
     const listed = new Set(users.map(user => user.Id));
     const hidden = profiles.filter(({ id }) => !listed.has(id))
         .map(({ id, name, imageTag }) => ({ Id: id, Name: name, PrimaryImageTag: imageTag }));
@@ -64,11 +65,36 @@ export interface OpenedProfile {
     pin?: string;
 }
 
-/** Fetches a saved profile. Rejects with a 401 when its session has ended and a password is needed again. */
-export async function openProfile(serverId: string, { id, token }: SavedProfile): Promise<OpenedProfile> {
+const getApiAs = (serverId: string, token: string) => {
     const current = ServerConnections.getApi(serverId);
     if (!current) throw new Error('No server to sign in to');
-    const api = new Api(current.basePath, current.clientInfo, current.deviceInfo, token);
+    return new Api(current.basePath, current.clientInfo, current.deviceInfo, token);
+};
+
+export interface Household {
+    /** The connection of someone in it who has signed in here, which opens the others' profiles. */
+    api: Api;
+    members: HouseholdProfile[];
+}
+
+/** The household, if the Lantern plugin has one and someone in it has signed in on this device. */
+export async function findHousehold(serverId: string): Promise<Household | null> {
+    for (const { token } of getSavedProfiles(serverId)) {
+        const api = getApiAs(serverId, token);
+        try {
+            return { api, members: await getHousehold(api) };
+        } catch (error) {
+            // Not a member (403) or signed out meanwhile (401): someone else here may be
+            const status = getStatus(error);
+            if (status !== 401 && status !== 403) return null;
+        }
+    }
+    return null;
+}
+
+/** Fetches a saved profile. Rejects with a 401 when its session has ended and a password is needed again. */
+export async function openProfile(serverId: string, { id, token }: SavedProfile): Promise<OpenedProfile> {
+    const api = getApiAs(serverId, token);
     const [ { data: user }, { data: preferences } ] = await Promise.all([
         getUserApi(api).getCurrentUser(),
         getDisplayPreferenceApi(api).getDisplayPreferences({ displayPreferencesId: 'usersettings', userId: id, client: 'emby' })

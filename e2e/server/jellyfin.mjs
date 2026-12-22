@@ -1,7 +1,7 @@
 // Starts a throwaway Jellyfin server with the test library, already set up, serving the Lantern build in dist/.
 // JELLYFIN_BIN: a Jellyfin server program. Without it, the official Docker image is used (as on GitHub).
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +16,11 @@ export const USERS = JSON.parse(readFileSync(join(repo, 'e2e/server/users.json')
 const data = resolve(process.env.E2E_DATA ?? join(repo, 'e2e/.data'));
 const web = resolve(process.env.E2E_WEB ?? join(repo, 'dist'));
 const media = join(data, 'media');
-const CONTAINER = 'lantern-e2e';
+/** The unpacked Lantern plugin to install, if it's to be tested: see playwright.plugin.config.ts. */
+const plugin = process.env.E2E_PLUGIN && resolve(process.env.E2E_PLUGIN);
+/** This computer, as the server sees it. */
+export const HOST = process.env.JELLYFIN_BIN ? '127.0.0.1' : 'host.docker.internal';
+const CONTAINER = `lantern-e2e-${PORT}`;
 const IMAGE = process.env.JELLYFIN_IMAGE ?? 'jellyfin/jellyfin:12';
 
 const client = 'MediaBrowser Client="Lantern tests", Device="Setup", DeviceId="lantern-e2e-setup", Version="1"';
@@ -60,6 +64,7 @@ const launch = () => {
             writeFileSync(network, `<?xml version="1.0" encoding="utf-8"?><NetworkConfiguration><InternalHttpPort>${PORT}</InternalHttpPort>`
                 + `<PublicHttpPort>${PORT}</PublicHttpPort><AutoDiscovery>false</AutoDiscovery></NetworkConfiguration>`);
         }
+        if (plugin) cpSync(plugin, join(data, 'server/plugins/Lantern'), { recursive: true });
         const child = spawn(process.env.JELLYFIN_BIN, [ '--datadir', join(data, 'server'), '--configdir', config,
             '--cachedir', join(data, 'cache'), '--logdir', join(data, 'log'), '--webdir', web,
             '--ffmpeg', process.env.FFMPEG ?? '/usr/bin/ffmpeg' ], { detached: true, stdio: [ 'ignore', log, log ] });
@@ -69,6 +74,7 @@ const launch = () => {
     }
     spawnSync('docker', [ 'rm', '-f', CONTAINER ]);
     const run = spawnSync('docker', [ 'run', '-d', '--name', CONTAINER, '-p', `127.0.0.1:${PORT}:8096`,
+        '--add-host', `${HOST}:host-gateway`, ...(plugin ? [ '-v', `${plugin}:/config/plugins/Lantern` ] : []),
         '-v', `${web}:/lantern:ro`, '-v', `${media}:/media:ro`, '-e', 'JELLYFIN_WEB_DIR=/lantern', IMAGE ], { stdio: 'inherit' });
     if (run.status !== 0) throw new Error('docker run failed');
     return '/media';
@@ -150,6 +156,8 @@ const setUp = async folder => {
             PathInfos: [ { Path: `${folder}/${sub}` } ],
             EnableInternetProviders: false,
             EnablePhotos: true,
+            // Docker gets the media read-only
+            SaveSubtitlesWithMedia: false,
             EnableChapterImageExtraction: hasVideos,
             ExtractChapterImagesDuringLibraryScan: hasVideos,
             EnableTrickplayImageExtraction: type === 'movies',

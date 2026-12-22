@@ -10,6 +10,8 @@ name: Lantern image
 #   stable  run by hand with a version (Actions -> Lantern image -> Run workflow, e.g. 0.6.0): a release of its
 #           own (lantern-v0.6.0), marked latest, and the :latest and :0.6.0 images. Old versions stay available, so
 #           going back is installing the one before.
+# Each release also has the Lantern plugin (plugin/README.md): lantern-plugin.zip, and the manifest.json that Jellyfin's
+# plugin page installs it from.
 # Nothing is published unless the browser tests pass (e2e/README.md).
 
 concurrency:
@@ -157,7 +159,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
-      - name: Publish lantern-web.zip
+      - name: Publish lantern-web.zip and the plugin
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -165,10 +167,15 @@ jobs:
           set -eu
           rm -rf /tmp/zip && mkdir -p /tmp/zip && cp -r dist /tmp/zip/web
           (cd /tmp/zip && zip -qr "$GITHUB_WORKSPACE/lantern-web.zip" web)
+          # Betas count up below any stable version, so a stable one replaces them
+          version="0.0.${GITHUB_RUN_NUMBER}"
+          if [ "$CHANNEL" = stable ]; then version="${RELEASE_TAG#lantern-v}"; fi
+          npm run build:plugin -- "$version" "https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}"
+          files="lantern-web.zip plugin/dist/lantern-plugin.zip plugin/dist/manifest.json"
           short="${GITHUB_SHA::8}"
-          install="Unzip it and point Jellyfin's web directory at the web folder: see deploy/windows/README.md. Source code: this repository at that commit (GPL-2.0)."
+          install="Unzip it and point Jellyfin's web directory at the web folder: see deploy/windows/README.md. Or install the plugin: see plugin/README.md. Source code: this repository at that commit (GPL-2.0)."
           if [ "$CHANNEL" = stable ]; then
-            gh release create "$RELEASE_TAG" lantern-web.zip --target "$GITHUB_SHA" --latest \
+            gh release create "$RELEASE_TAG" $files --target "$GITHUB_SHA" --latest \
               --title "Lantern ${RELEASE_TAG#lantern-v}" --notes "Built from ${GITHUB_SHA}. ${install}"
             exit 0
           fi
@@ -176,8 +183,8 @@ jobs:
           if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
             gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${RELEASE_TAG}" -f sha="$GITHUB_SHA" -F force=true > /dev/null
             gh release edit "$RELEASE_TAG" --title "Lantern beta (${short})" --notes "$notes" --prerelease
-            gh release upload "$RELEASE_TAG" lantern-web.zip --clobber
+            gh release upload "$RELEASE_TAG" $files --clobber
           else
-            gh release create "$RELEASE_TAG" lantern-web.zip --target "$GITHUB_SHA" --prerelease \
+            gh release create "$RELEASE_TAG" $files --target "$GITHUB_SHA" --prerelease \
               --title "Lantern beta (${short})" --notes "$notes"
           fi

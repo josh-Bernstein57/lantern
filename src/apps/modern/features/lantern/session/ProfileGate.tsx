@@ -10,7 +10,7 @@ import { useApi } from 'hooks/useApi';
 import globalize from 'lib/globalize';
 
 import { isUnlocked, PIN_KEY, setUnlocked } from './pin';
-import PinEntry from './PinEntry';
+import PinEntry, { tryStored } from './PinEntry';
 import { switchProfile } from './profiles';
 import SessionCard, { focusSx } from './SessionCard';
 
@@ -47,7 +47,7 @@ const ProfileGate: FC<PropsWithChildren> = ({ children }) => {
     if (isOpen || !pin) return children;
     return (
         <SessionCard id='lanternPinPage' title={globalize.translate('LanternPin')} heading={globalize.translate('LanternPinFor', user.Name ?? '')}>
-            <PinEntry userId={userId} stored={pin} onRight={onRight} />
+            <PinEntry userId={userId} onTry={tryStored(userId, pin, onRight)} />
             <Box sx={{ textAlign: 'center', mt: 3 }}>
                 <Button color='inherit' onClick={onSwitch} sx={focusSx(isTv)}>{globalize.translate('LanternSwitchProfile')}</Button>
             </Box>

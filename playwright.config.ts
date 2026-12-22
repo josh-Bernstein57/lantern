@@ -5,6 +5,8 @@ import type { LanternOptions } from './e2e/fixtures';
 // Browser tests against a real Jellyfin server with generated media: see e2e/README.md
 export default defineConfig<LanternOptions>({
     testDir: 'e2e',
+    // Those have a server of their own: playwright.plugin.config.ts
+    testIgnore: 'plugin/**',
     globalSetup: './e2e/server/globalSetup.ts',
     timeout: 60_000,
     expect: { timeout: 15_000 },

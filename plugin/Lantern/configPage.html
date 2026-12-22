@@ -1,0 +1,100 @@
+<div id="LanternConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="LanternConfigForm">
+                <h1>Lantern</h1>
+                <label class="emby-checkbox-label"><input id="ServeWeb" type="checkbox" is="emby-checkbox" /><span>Lantern for everyone</span></label>
+                <div class="fieldDescription">This server's web pages are Lantern's. With this off, everyone gets Jellyfin's own pages. Reload the page to see the change.</div>
+
+                <h2>Household</h2>
+                <p>People who share a TV or computer. Where one of them is signed in, the others can open their profiles without a password. A PIN, if someone has set one, is asked for. Administrators only open this way with a PIN.</p>
+                <div id="Household"></div>
+
+                <h2>Requests</h2>
+                <p>Lets people ask for films and shows through Seerr or Jellyseerr. They need an account there: import Jellyfin's users in Seerr. The key never leaves this server.</p>
+                <div class="inputContainer"><input id="SeerrUrl" type="url" is="emby-input" label="Seerr's address, such as http://localhost:5055" /></div>
+                <div class="inputContainer"><input id="SeerrKey" type="password" autocomplete="off" is="emby-input" label="API key" /></div>
+                <button type="button" is="emby-button" class="raised" data-test="seerr"><span>Save and test</span></button>
+
+                <h2>Local AI</h2>
+                <p>For an AI server of your own, such as Ollama or LM Studio. Nothing goes anywhere else. Longer jobs wait until nobody is watching.</p>
+                <div class="inputContainer"><input id="AiUrl" type="url" is="emby-input" label="Its address, such as http://localhost:11434" /></div>
+                <div class="inputContainer"><input id="EmbeddingModel" type="text" is="emby-input" label="Model for search by description, such as nomic-embed-text" /></div>
+                <button type="button" is="emby-button" class="raised" data-test="descriptions"><span>Save and test</span></button>
+                <div class="inputContainer"><input id="ChatModel" type="text" is="emby-input" label="Model for recaps, such as llama3.1:8b" /></div>
+                <button type="button" is="emby-button" class="raised" data-test="chat"><span>Save and test</span></button>
+
+                <h2>Missing subtitles</h2>
+                <label class="emby-checkbox-label"><input id="MakeSubtitles" type="checkbox" is="emby-checkbox" /><span>Make subtitles for videos without any</span></label>
+                <div class="fieldDescription">At night, from what is said, in the language it's said in. They're saved as your library saves subtitles. Expect some mistakes.</div>
+                <div class="inputContainer"><input id="SpeechUrl" type="url" is="emby-input" label="Address of a speech recognition server with an OpenAI-style API, such as Speaches" /></div>
+                <div class="inputContainer"><input id="SpeechModel" type="text" is="emby-input" label="Model" /></div>
+
+                <p id="LanternStatus" role="status"></p>
+                <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
+            </form>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var id = '6f0b7f52-54d1-4c0e-9d3a-3a5d1c7e8b21';
+            var page = document.querySelector('#LanternConfigPage');
+            var checks = [ 'ServeWeb', 'MakeSubtitles' ];
+            var texts = [ 'SeerrUrl', 'SeerrKey', 'AiUrl', 'EmbeddingModel', 'ChatModel', 'SpeechUrl', 'SpeechModel' ];
+            var get = function (name) { return page.querySelector('#' + name); };
+            var plain = function (guid) { return guid.replace(/-/g, '').toLowerCase(); };
+
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                Promise.all([ ApiClient.getPluginConfiguration(id), ApiClient.getUsers() ]).then(function (results) {
+                    var config = results[0];
+                    checks.forEach(function (name) { get(name).checked = config[name]; });
+                    texts.forEach(function (name) { get(name).value = config[name] || ''; });
+                    var members = (config.Household || []).map(plain);
+                    var list = get('Household');
+                    list.textContent = '';
+                    results[1].forEach(function (user) {
+                        var label = document.createElement('label');
+                        // As markup, which the server's own checkboxes need; the name goes in as text
+                        label.innerHTML = '<input type="checkbox" is="emby-checkbox" /><span></span>';
+                        var input = label.querySelector('input');
+                        input.value = user.Id;
+                        input.checked = members.indexOf(plain(user.Id)) !== -1;
+                        label.querySelector('span').textContent = user.Name;
+                        list.appendChild(label);
+                    });
+                    Dashboard.hideLoadingMsg();
+                });
+            });
+
+            function save() {
+                return ApiClient.getPluginConfiguration(id).then(function (config) {
+                    checks.forEach(function (name) { config[name] = get(name).checked; });
+                    texts.forEach(function (name) { config[name] = get(name).value.trim(); });
+                    config.Household = Array.prototype.map.call(page.querySelectorAll('#Household input:checked'), function (input) { return input.value; });
+                    return ApiClient.updatePluginConfiguration(id, config);
+                });
+            }
+
+            get('LanternConfigForm').addEventListener('submit', function (event) {
+                event.preventDefault();
+                save().then(Dashboard.processPluginConfigurationUpdateResult);
+            });
+
+            page.querySelectorAll('[data-test]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var status = get('LanternStatus');
+                    status.textContent = 'Testing…';
+                    save().then(function () {
+                        return ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Lantern/Test/' + button.dataset.test), dataType: 'json' });
+                    }).then(function (result) {
+                        status.textContent = result.Message;
+                        Dashboard.alert(result.Message);
+                    }, function () {
+                        status.textContent = 'The server gave no answer.';
+                    });
+                });
+            });
+        })();
+    </script>
+</div>

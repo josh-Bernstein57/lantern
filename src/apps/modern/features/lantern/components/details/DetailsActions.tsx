@@ -29,6 +29,7 @@ import { getItemQuery } from 'hooks/useItem';
 import globalize from 'lib/globalize';
 
 import { useToggleWatchlist } from '../../hooks/useToggleWatchlist';
+import RecapButton from '../../plugin/RecapButton';
 import { isMusicPage, type TrackChoice } from '../../utils/details';
 import { getEpisodeNumber } from '../../utils/itemText';
 import { isResumable } from '../../utils/playItem';
@@ -264,6 +265,7 @@ const DetailsActions: FC<DetailsActionsProps> = ({
                     {globalize.translate('LanternStartOver')}
                 </Button>
             )}
+            {canPlay && <RecapButton item={target} sx={secondaryButton} />}
             {children}
             {hasTrailer && (
                 <Button variant='contained' size='large' startIcon={<MovieRounded />} onClick={onTrailer} sx={secondaryButton}>
