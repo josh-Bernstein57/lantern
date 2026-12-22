@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import React, {
     type FC, type KeyboardEvent, type MouseEvent, type MutableRefObject, type PointerEvent, type WheelEvent, useCallback, useEffect,
-    useMemo, useRef, useState
+    useLayoutEffect, useMemo, useRef, useState
 } from 'react';
 
 import Page from 'components/Page';
@@ -91,6 +91,20 @@ function useOsdVisibility(isTv: boolean, busyRef: MutableRefObject<Busy>, osdRef
     useEffect(() => () => clearTimeout(hideTimer.current), []);
 
     return { isVisible, show, hide, scheduleHide, focusRequest, clearFocusRequest: () => setFocusRequest(undefined) };
+}
+
+/** Moves subtitles at the bottom up while the controls are there (htmlVideoPlayer/style.scss does the moving). */
+function useSubtitleLift(osdRef: MutableRefObject<HTMLDivElement | null>, isVisible: boolean) {
+    useLayoutEffect(() => {
+        const bar = osdRef.current?.lastElementChild as HTMLElement | null | undefined;
+        const { verticalPosition } = userSettings.getSubtitleAppearanceSettings(undefined) as { verticalPosition: number | string };
+        if (!isVisible || !bar || Number(verticalPosition) >= 0) return;
+        const root = document.documentElement;
+        // Without the bar's fade at the top
+        root.style.setProperty('--subtitleLift', `${-(bar.offsetHeight - parseFloat(getComputedStyle(bar).paddingTop))}px`);
+        root.classList.add('hasLiftedSubtitles');
+        return () => root.classList.remove('hasLiftedSubtitles');
+    }, [ isVisible, osdRef ]);
 }
 
 /**
@@ -198,6 +212,7 @@ const VideoOsd: FC = () => {
     const osd = useOsdVisibility(isTv, busyRef, osdRef);
     const seek = useSeekRun(isTv, stateRef);
     const { isVisible, show, hide, scheduleHide } = osd;
+    useSubtitleLift(osdRef, isVisible);
     busyRef.current = { isPaused: state.isPaused, isSheetOpen, isPreviewing: seek.previewTicks != null };
     const isPinned = isBusy(busyRef.current);
 

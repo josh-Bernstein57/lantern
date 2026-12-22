@@ -41,6 +41,7 @@ Upstream base: `jellyfin/jellyfin-web` `master` @ `3bd64bb1` (2026-12-14).
 | `src/themes/_base/_theme.scss` | Default page-title logo → Lantern banner / icon | Branding |
 | `src/apps/modern/components/drawers/DrawerHeaderLink.tsx` | Drawer icon → Lantern icon | Branding |
 | `src/components/toolbar/ServerButton.tsx` | Toolbar icon → Lantern icon | Branding |
+| `src/plugins/htmlVideoPlayer/style.scss` | Subtitles move up while Lantern's player controls show | Playback |
 | `src/plugins/logoScreensaver/plugin.js` | Screensaver logo → Lantern icon | Branding |
 | `src/components/apphost.js` | `appName` → `Lantern` (client name shown in the server's Devices/Activity) | Branding |
 | `src/scripts/libraryMenu.js` | Default document title → `Lantern` | Branding |

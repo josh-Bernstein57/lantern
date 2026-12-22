@@ -27,6 +27,32 @@ const play = async (page: Page, library: Library, name: string) => {
     return film;
 };
 
+test('keeps subtitles clear of the controls', async ({ page, library, layout }) => {
+    const { userId } = library.session;
+    // Lantern's own subtitles, as on most TVs: those the browser draws can't be measured
+    await page.addInitScript(id => {
+        for (const prefix of [ '', `${id}-` ]) localStorage.setItem(`${prefix}localplayersubtitleappearance3`, JSON.stringify({ subtitleStyling: 'Custom', verticalPosition: -3 }));
+    }, userId);
+    await play(page, library, 'Harbour Lights');
+    await showControls(page, layout);
+    await page.getByRole('button', { name: 'Audio and subtitles' }).click();
+    const panel = page.getByRole('dialog', { name: 'Audio and subtitles' });
+    await panel.getByRole('button', { name: /English/ }).last().click();
+    const text = page.locator('.videoSubtitlesInner').first();
+    await expect(text).toHaveText(/line \d+/);
+    await page.keyboard.press('Escape');
+    await showControls(page, layout);
+    const bottom = async () => {
+        const box = await text.boundingBox();
+        return box ? box.y + box.height : 0;
+    };
+    const scrubber = (await page.getByRole('slider').first().boundingBox())!;
+    await expect.poll(bottom).toBeLessThanOrEqual(scrubber.y);
+    // Back down once the controls are gone
+    await expect(page.getByRole('slider').first()).toBeHidden();
+    await expect.poll(bottom).toBeGreaterThan(scrubber.y - 40);
+});
+
 test('switches audio and subtitles', async ({ page, library, layout }) => {
     await play(page, library, 'Harbour Lights');
     await showControls(page, layout);
