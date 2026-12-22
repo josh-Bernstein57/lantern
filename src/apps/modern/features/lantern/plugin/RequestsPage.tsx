@@ -8,7 +8,6 @@ import Page from 'components/Page';
 import { MediaGrid, useLayoutMode } from 'components/ui';
 import { useApi } from 'hooks/useApi';
 import globalize from 'lib/globalize';
-import { TV } from 'themes/lantern/tokens';
 
 import { PAGE_GUTTER } from '../components/Billboard';
 import TvFirstFocus from '../components/TvFirstFocus';
@@ -51,7 +50,7 @@ const RequestsPage: FC = () => {
 
     return (
         <Page id='requestsPage' title={title}>
-            <Box sx={{ px: isTv ? `${TV.safeAreaX}px` : PAGE_GUTTER[layout], pt: isTv ? `${TV.safeAreaY}px` : '24px', pb: '48px' }}>
+            <Box sx={{ px: PAGE_GUTTER[layout], pt: isTv ? 0 : '24px', pb: '48px' }}>
                 <Typography component='h1' variant='h3' sx={{ fontWeight: 700, mb: '24px' }}>{title}</Typography>
                 {body}
             </Box>

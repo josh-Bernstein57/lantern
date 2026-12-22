@@ -106,6 +106,8 @@ const Sheet: FC<SheetProps> = ({ open, onClose, title, actions, children }) => {
                     sx: isTv ? {
                         width: 560,
                         maxWidth: '40vw',
+                        // Full height with the padding, so that the actions stay on the screen
+                        boxSizing: 'border-box',
                         paddingTop: TV.safeAreaY,
                         paddingBottom: TV.safeAreaY,
                         paddingLeft: 6,

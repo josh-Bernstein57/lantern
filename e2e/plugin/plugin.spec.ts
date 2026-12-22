@@ -78,6 +78,7 @@ test('requests a show that isn\'t here, by season', async ({ page, library }) =>
     await expect(row.getByText('Shore Person')).toHaveCount(0);
     await row.getByRole('button', { name: /Shoreline/ }).click();
     const sheet = page.getByRole('dialog');
+    await expect(sheet.getByRole('button', { name: 'Request' })).toBeInViewport({ ratio: 1 });
     await sheet.getByRole('checkbox', { name: 'Season 2' }).uncheck();
     await sheet.getByRole('button', { name: 'Request' }).click();
     await expect(sheet.getByRole('status')).toHaveText(/Requested/);
@@ -85,6 +86,9 @@ test('requests a show that isn\'t here, by season', async ({ page, library }) =>
     expect(helpers.state.requests).toEqual([ { mediaType: 'tv', mediaId: 12, seasons: [ 1 ], user: '5' } ]);
     await sheet.getByRole('button', { name: 'Close' }).last().click();
 
+    // The settings lead to what they've requested
+    await page.goto('/web/#/mypreferencesmenu');
+    await expect(page.getByRole('link', { name: 'My requests' })).toHaveAttribute('href', '#/requests');
     await page.goto('/web/#/requests');
     await expect(page.getByText('Shoreline')).toBeVisible();
 });
@@ -110,6 +114,25 @@ test('recalls a film only up to where they stopped', async ({ page, library }) =
     const seconds = Number(/(\d+)/.exec(last)![1]) * 5;
     expect(seconds).toBeGreaterThan(200);
     expect(seconds).toBeLessThanOrEqual(240);
+});
+
+test('leaves the graphics card alone while someone is watching', async ({ library }) => {
+    const film = await library.find('Night Signal');
+    // Another model means reading every description again
+    await configure({ EmbeddingModel: `other-${Date.now()}` });
+    const playing = { ItemId: film.Id, MediaSourceId: film.Id, PositionTicks: 0, PlayMethod: 'DirectPlay' };
+    await library.call('/Sessions/Playing', { method: 'POST', body: playing });
+    helpers.state.calls.length = 0;
+    await runTask('LanternDescriptions');
+    await runTask('LanternSubtitles');
+    // Only asks for the card's memory back
+    expect(helpers.state.calls.filter(path => path !== '/api/generate')).toEqual([]);
+
+    await library.call('/Sessions/Playing/Stopped', { method: 'POST', body: playing });
+    await runTask('LanternDescriptions');
+    expect(helpers.state.calls).toContain('/v1/embeddings');
+    await configure({ EmbeddingModel: 'test' });
+    await runTask('LanternDescriptions');
 });
 
 test('makes subtitles for a film without any', async ({ library }) => {

@@ -10,6 +10,7 @@ import EditRounded from '@mui/icons-material/EditRounded';
 import HomeRounded from '@mui/icons-material/HomeRounded';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import PaletteRounded from '@mui/icons-material/PaletteRounded';
+import MovieFilterRounded from '@mui/icons-material/MovieFilterRounded';
 import PeopleAltRounded from '@mui/icons-material/PeopleAltRounded';
 import PhonelinkLockRounded from '@mui/icons-material/PhonelinkLockRounded';
 import PlayCircleRounded from '@mui/icons-material/PlayCircleRounded';
@@ -46,6 +47,7 @@ import { TV } from 'themes/lantern/tokens';
 import Dashboard from 'utils/dashboard';
 
 import { PAGE_GUTTER } from '../components/Billboard';
+import { usePlugin } from '../plugin/usePlugin';
 import { forgetProfile, switchProfile } from '../session/profiles';
 import ControlsSection from './ControlsSection';
 import ExistingForm from './ExistingForm';
@@ -91,10 +93,11 @@ const NavList: FC<{ label: string; entries: NavEntry[]; isTv: boolean; hasChevro
 );
 
 /** Things to do rather than to set: this app's own settings, the server's, signing out. */
-function getActions(user: UserDto, isOwn: boolean, isTv: boolean): NavEntry[] {
+function getActions(user: UserDto, isOwn: boolean, isTv: boolean, hasRequests: boolean): NavEntry[] {
     const translate = globalize.translate;
     const isAdministrator = user.Policy?.IsAdministrator === true;
     const actions: (NavEntry | false)[] = [
+        isOwn && hasRequests && { key: 'requests', icon: <MovieFilterRounded />, label: translate('LanternMyRequests'), href: '#/requests' },
         canManageDownloads() && { key: 'downloads', icon: <DownloadRounded />, label: translate('DownloadManager'), onClick: () => shell.openDownloadManager() },
         hasClientSettings() && { key: 'client', icon: <DevicesOtherRounded />, label: translate('ClientSettings'), onClick: () => shell.openClientSettings() },
         isOwn && isAdministrator && !isTv && { key: 'server', icon: <DnsRounded />, label: translate('ManageServer'), href: '#/dashboard' },
@@ -160,6 +163,7 @@ const SettingsNav: FC<SettingsNavProps> = ({ user, isOwn, shown }) => {
     const isTv = layout === 'tv';
     const isPhone = layout === 'mobile';
     const { data: isQuickConnectEnabled } = useQuickConnectEnabled();
+    const { Requests: hasRequests = false } = usePlugin();
     const navRef = useRef<HTMLElement>(null);
 
     // The remote starts on the open section
@@ -176,7 +180,7 @@ const SettingsNav: FC<SettingsNavProps> = ({ user, isOwn, shown }) => {
         href: getSectionHref(info, user.Id),
         isSelected: info.id === shown
     }));
-    const actions = getActions(user, isOwn, isTv);
+    const actions = getActions(user, isOwn, isTv, hasRequests);
 
     return (
         <Box

@@ -218,10 +218,10 @@ The plan was revised after Phase 5. From here:
 | **8 · Everyday wins** *(branch `phase-8/everyday`)* | Smaller conveniences around Home, playback and watching together. | ✅ |
 | **9 · TV playback** *(repository `lantern-androidtv`)* | An Android TV app with a native player, for formats a browser can't play. | ✅ Built and tried on an emulator. A trial on a real TV remains (`docs/TV_TRIAL.md` there). |
 | **10 · One Lantern everywhere** *(branch `phase-10/one-lantern`)* | Lantern pages for lists, collections, playlists, songs, books, photos, channels, programmes and series recordings; a TV guide; libraries without numbered pages; search by genre and tag; watch party links (`#/party?id=`); profiles with a PIN; the switch removed. | ✅ Music genres and a few rare kinds still open the existing page. |
-| **11 · Plugin** | An optional server plugin: one-click install, shared settings, requests, search by description, recaps, subtitles. Lantern keeps working with a server that doesn't have it. | In progress |
+| **11 · Plugin** *(branch `phase-11/plugin`, [plugin/](../plugin/README.md))* | An optional server plugin: installed from Lantern's own releases, household profiles with the PIN checked by the server, requests through Seerr, search by description, recaps, subtitles. Lantern keeps working with a server that doesn't have it. | ✅ Built, and tested on a real server with stand-ins for Seerr and the AI servers. Trying it with the real ones remains. |
 | **Later** | Offline viewing on phones, gapless music, more colour schemes, matching the TV's refresh rate. | |
 
-**Profiles with a PIN** keep people in a household out of each other's profiles by accident or curiosity. They are not security: the PIN is checked in the browser, and people who have signed in on a device stay signed in there until they sign out. A password still protects the account.
+**Profiles with a PIN** keep people in a household out of each other's profiles by accident or curiosity. They are not security: the PIN is checked in the browser, and people who have signed in on a device stay signed in there until they sign out. A password still protects the account. With the plugin, the server checks the PIN when someone opens a profile that isn't signed in on that device.
 
 ## 9. Risks
 

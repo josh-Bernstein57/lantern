@@ -65,6 +65,8 @@ Upstream base: `jellyfin/jellyfin-web` `master` @ `3bd64bb1` (2026-12-14).
 | `src/apps/modern/features/lantern/*` | Lantern interface screens: shell, Home (billboard, rows), Library grid, Search, Live TV and recordings rows, item card with hover preview, item details pages (films, episodes, shows and seasons, albums and artists, people), mini-player, Now playing with queue and lyrics, the TV rail's Now playing entry, the video player's controls with audio/subtitle and chapter panels (`player/video/`), and shared player and queue state (`player/`), home and search queries, image/text/nav/shape helpers, with tests |
 | `.storybook/shims/*` | Storybook stand-ins for app-wide modules (translations, scroll manager) |
 | `src/themes/lantern/*` | Lantern tokens (TS + SCSS), scheme builder, scheme fallback, contrast and sync tests |
+| `plugin/*`, `scripts/pack-plugin.mjs` | The optional Lantern plugin for Jellyfin servers, and what packs it with the web build |
+| `e2e/*`, `playwright*.config.ts`, `.github/workflows/lantern-e2e.yml` | Browser tests against a real server, with and without the plugin |
 | `docs/TV_TESTING.md` | TV testing guide |
 | `deploy/docker/*`, `.dockerignore` | Lantern container: nginx serving `/web/`, proxying everything else to Jellyfin |
 | `deploy/synology/*` | Synology NAS setup: compose file and step-by-step guide |
