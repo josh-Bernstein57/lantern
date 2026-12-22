@@ -12,6 +12,8 @@ export interface DisplaySettingsValues {
     enableLibraryThemeVideos: boolean;
     enableRewatchingInNextUp: boolean;
     episodeImagesInNextUp: boolean;
+    /** Lantern: Continue Watching and Next Up as one row. */
+    joinWatchRows: boolean;
     language: string;
     /** This device uses the Lantern interface (beta). Stored per device, like the layout. */
     lanternInterface: boolean;
@@ -22,5 +24,7 @@ export interface DisplaySettingsValues {
     screensaverTime: number;
     backdropScreensaverInterval: number;
     slideshowInterval: number;
+    /** Lantern: hides pictures, names and synopses of episodes not started. */
+    spoilerGuard: boolean;
     theme: string;
 }

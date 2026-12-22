@@ -18,6 +18,7 @@ import { getDisplayDuration } from 'scripts/datetime';
 import { getCardImage } from '../../utils/itemImage';
 import { getPlayState, getSeasonEpisodeText } from '../../utils/itemText';
 import { playItem } from '../../utils/playItem';
+import { guardSpoilers, isSpoiler, SPOILER_IMAGE_SX } from '../../utils/spoilers';
 import { PAGE_GUTTER } from '../Billboard';
 
 const THUMB_WIDTH = { desktop: 224, mobile: 136 } as const;
@@ -26,7 +27,9 @@ const THUMB_WIDTH = { desktop: 224, mobile: 136 } as const;
 const fill = { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as const;
 
 /** One episode: its still (which plays it), number and name (which open its page), length and synopsis. */
-const EpisodeListItem: FC<{ episode: BaseItemDto }> = ({ episode }) => {
+const EpisodeListItem: FC<{ episode: BaseItemDto }> = ({ episode: listed }) => {
+    const isHidden = isSpoiler(listed);
+    const episode = useMemo(() => guardSpoilers(listed), [ listed ]);
     const { api } = useApi();
     const layout = useLayoutMode();
     const isMobile = layout === 'mobile';
@@ -43,7 +46,7 @@ const EpisodeListItem: FC<{ episode: BaseItemDto }> = ({ episode }) => {
 
     const thumb = (
         <Box sx={{ position: 'relative', width, flexShrink: 0, paddingTop: `${width * 0.5625}px`, borderRadius: '6px', overflow: 'hidden', bgcolor: 'action.hover' }}>
-            {image && <Box component='img' src={image.url} alt='' loading='lazy' sx={{ ...fill, objectFit: 'cover' }} />}
+            {image && <Box component='img' src={image.url} alt='' loading='lazy' sx={{ ...fill, objectFit: 'cover', ...(isHidden && SPOILER_IMAGE_SX) }} />}
             {canPlay && (
                 <Box
                     className='lanternEpisodePlay'

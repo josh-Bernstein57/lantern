@@ -10,6 +10,7 @@ import { PluginType } from 'constants/pluginType';
 import * as userSettings from 'scripts/settings/userSettings';
 import Events from 'utils/events';
 
+import { guardSpoilers } from '../../utils/spoilers';
 import { getSyncPlayStatus, isUpNextDue, type SyncPlayStatus } from './videoOsd';
 
 export type { SyncPlayStatus } from './videoOsd';
@@ -51,7 +52,7 @@ export function useUpNext(
         import('components/upnextdialog/upnextdialog').then(({ default: UpNextDialog }) => {
             return playbackManager.nextItem(player).then((nextItem: BaseItemDto) => {
                 if (!containerRef.current) return;
-                const dialog = new UpNextDialog({ parent: containerRef.current, player, nextItem });
+                const dialog = new UpNextDialog({ parent: containerRef.current, player, nextItem: guardSpoilers(nextItem) });
                 dialogRef.current = dialog;
                 setIsShowing(true);
                 Events.on(dialog, 'hide', onDialogHidden);

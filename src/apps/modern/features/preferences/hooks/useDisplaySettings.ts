@@ -1,3 +1,4 @@
+import { JOIN_WATCH_ROWS, SPOILER_GUARD } from 'apps/modern/features/lantern/utils/preferences';
 import type { Api } from '@jellyfin/sdk/lib/api';
 import type { UserDto } from '@jellyfin/sdk/lib/generated-client';
 import { getUserApi } from '@jellyfin/sdk/lib/utils/api/user-api';
@@ -97,6 +98,7 @@ async function loadDisplaySettings({
         enableLibraryThemeVideos: Boolean(settings.enableThemeVideos()),
         enableRewatchingInNextUp: Boolean(settings.enableRewatchingInNextUp()),
         episodeImagesInNextUp: Boolean(settings.useEpisodeImagesInNextUpAndResume()),
+        joinWatchRows: settings.get(JOIN_WATCH_ROWS) !== 'false',
         language: settings.language() || 'auto',
         lanternInterface: appSettings.lanternInterface(),
         layout: layoutManager.getSavedLayout() || 'auto',
@@ -106,6 +108,7 @@ async function loadDisplaySettings({
         screensaverTime: settings.screensaverTime(),
         backdropScreensaverInterval: settings.backdropScreensaverInterval(),
         slideshowInterval: settings.slideshowInterval(),
+        spoilerGuard: settings.get(SPOILER_GUARD) === 'true',
         theme: resolveLanternScheme(settings.theme() || defaultTheme?.id || FALLBACK_THEME_ID)
     };
 
@@ -156,6 +159,8 @@ async function saveDisplaySettings({
     userSettings.backdropScreensaverInterval(newDisplaySettings.backdropScreensaverInterval);
     userSettings.slideshowInterval(newDisplaySettings.slideshowInterval);
     userSettings.theme(newDisplaySettings.theme);
+    userSettings.set(JOIN_WATCH_ROWS, String(newDisplaySettings.joinWatchRows));
+    userSettings.set(SPOILER_GUARD, String(newDisplaySettings.spoilerGuard));
 
     layoutManager.setLayout(normalizeValue(newDisplaySettings.layout));
 

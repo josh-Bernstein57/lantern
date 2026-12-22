@@ -7,7 +7,7 @@ import { useApi } from 'hooks/useApi';
 import Events from 'utils/events';
 
 /** Queries whose results change when something is played, finished, favourited, recorded, added or deleted. */
-export const HOME_QUERY_KINDS = [ 'ResumeItems', 'NextUp', 'LatestMedia', 'LanternFavorites', 'RecommendedPrograms', 'Recordings' ];
+export const HOME_QUERY_KINDS = [ 'ResumeItems', 'NextUp', 'LatestMedia', 'LanternWatchlist', 'LanternFavorites', 'LanternHistory', 'RecommendedPrograms', 'Recordings' ];
 
 /**
  * Refetches Home's rows when playback stops here, or when the server reports that the user's data or the library

@@ -15,6 +15,7 @@ import { MOTION, RADIUS, TV, TV_SELECTOR } from 'themes/lantern/tokens';
 import { FOCUS_ITEM_ATTR } from '../focus/useRovingFocus';
 import { useLayoutMode } from '../layout/useLayoutMode';
 import { CARD_ASPECT, type CardShape } from './cardSizes';
+import { useLongPress } from './useLongPress';
 
 export interface MediaCardProps {
     title: string;
@@ -29,13 +30,18 @@ export interface MediaCardProps {
     /** Describes the bar to screen readers when it isn't percent watched, such as how far through a live programme is. */
     progressLabel?: string;
     played?: boolean;
+    /** A short mark in the corner, such as 4K. */
+    badge?: string;
+    /** Blurs the picture past recognition: an episode not watched yet. */
+    isImageHidden?: boolean;
     /** Marks something being recorded now with a red dot. */
     isRecording?: boolean;
     href?: string;
     onClick?: (event: MouseEvent<HTMLElement>) => void;
     /**
      * Opens the item's actions. A ⋮ button shows on hover or focus (desktop) or always (mobile). The context menu
-     * key and right-click call it too, so keyboard and remote users can reach it without an extra tab stop.
+     * key, right-click and, on TV, holding OK call it too, so keyboard and remote users can reach it without an
+     * extra tab stop.
      */
     onMenuClick?: (anchor: HTMLElement) => void;
     /** Shown when there's no artwork. */
@@ -61,6 +67,8 @@ const MediaCard: FC<MediaCardProps> = ({
     progress,
     progressLabel,
     played = false,
+    badge,
+    isImageHidden = false,
     isRecording = false,
     href,
     onClick,
@@ -83,12 +91,15 @@ const MediaCard: FC<MediaCardProps> = ({
         onMenuClick(event.currentTarget);
     }, [ onMenuClick ]);
 
+    const longPress = useLongPress(layout === 'tv' ? onMenuClick : undefined);
+    const { onKeyDown: onLongPressKeyDown } = longPress;
     const onKeyDown = useCallback((event: KeyboardEvent<HTMLElement>) => {
+        onLongPressKeyDown(event);
         if (onMenuClick && (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))) {
             event.preventDefault();
             onMenuClick(event.currentTarget);
         }
-    }, [ onMenuClick ]);
+    }, [ onLongPressKeyDown, onMenuClick ]);
 
     const onMenuButtonClick = useCallback((event: MouseEvent<HTMLElement>) => {
         onMenuClick?.(event.currentTarget);
@@ -103,6 +114,8 @@ const MediaCard: FC<MediaCardProps> = ({
                 onClick={onClick}
                 onContextMenu={onContextMenu}
                 onKeyDown={onKeyDown}
+                onKeyUp={longPress.onKeyUp}
+                onBlur={longPress.onBlur}
                 disableRipple
                 sx={{
                     display: 'block',
@@ -159,6 +172,8 @@ const MediaCard: FC<MediaCardProps> = ({
                                 ...imageFill,
                                 objectFit: 'cover',
                                 opacity: isLoaded ? 1 : 0,
+                                // Scaled up so the soft edges fall outside the frame
+                                ...(isImageHidden && { filter: 'blur(20px)', transform: 'scale(1.2)' }),
                                 transition: `opacity ${MOTION.durationBase}ms`
                             }}
                         />
@@ -185,7 +200,8 @@ const MediaCard: FC<MediaCardProps> = ({
                             sx={{
                                 position: 'absolute',
                                 top: 8,
-                                right: 8,
+                                // The menu button always shows on phones, in the other corner
+                                ...(layout === 'mobile' ? { left: 8 } : { right: 8 }),
                                 display: 'flex',
                                 p: 0.25,
                                 borderRadius: `${RADIUS.pill}px`,
@@ -196,6 +212,26 @@ const MediaCard: FC<MediaCardProps> = ({
                             }}
                         >
                             <CheckRounded fontSize='small' />
+                        </Box>
+                    )}
+                    {badge && (
+                        <Box
+                            component='span'
+                            sx={{
+                                position: 'absolute',
+                                left: 8,
+                                bottom: showProgress ? 12 : 8,
+                                px: '5px',
+                                borderRadius: '3px',
+                                bgcolor: 'rgba(0, 0, 0, 0.72)',
+                                color: '#fff',
+                                fontSize: '0.6875rem',
+                                fontWeight: 700,
+                                lineHeight: 1.5,
+                                [TV_SELECTOR]: { fontSize: '1rem', left: 12 }
+                            }}
+                        >
+                            {badge}
                         </Box>
                     )}
                     {isRecording && (

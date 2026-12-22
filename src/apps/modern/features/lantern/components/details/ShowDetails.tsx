@@ -10,7 +10,7 @@ import { useItem } from 'hooks/useItem';
 import globalize from 'lib/globalize';
 
 import { useExtras, useNextEpisode, useRefreshDetails, useSeasons, useSimilarItems } from '../../hooks/useDetailsQueries';
-import { getCredits, pickSeason } from '../../utils/details';
+import { getCredits, getMediaBadges, pickSeason } from '../../utils/details';
 import ItemRow from '../ItemRow';
 import DetailsActions from './DetailsActions';
 import DetailsHero from './DetailsHero';
@@ -48,6 +48,8 @@ const ShowPage: FC<ShowPageProps> = ({ series: loadedSeries, requestedSeasonId }
     const startSeason = isNextPending && !requestedSeasonId ? undefined : pickSeason(seasons, requestedSeasonId, nextEpisode);
     const seasonId = pickedSeasonId ?? startSeason?.Id ?? undefined;
 
+    // Those of the episode Play goes to
+    const badges = useMemo(() => getMediaBadges(nextEpisode?.MediaSources?.[0]), [ nextEpisode ]);
     const seasonCount = seasons.filter(season => season.IndexNumber !== 0).length;
     const extraFacts = useMemo(() => (seasonCount ? [
         seasonCount === 1 ? globalize.translate('LanternOneSeason') : globalize.translate('LanternSeasonCount', seasonCount)
@@ -66,7 +68,7 @@ const ShowPage: FC<ShowPageProps> = ({ series: loadedSeries, requestedSeasonId }
                 className='focuscontainer-y'
                 sx={{ bgcolor: 'background.default', color: 'text.primary', minHeight: '100vh', pb: '48px' }}
             >
-                <DetailsHero item={series} badges={[]} extraFacts={extraFacts} progressItem={nextEpisode}>
+                <DetailsHero item={series} badges={badges} extraFacts={extraFacts} progressItem={nextEpisode}>
                     <DetailsActions
                         item={series}
                         playTarget={nextEpisode ?? undefined}

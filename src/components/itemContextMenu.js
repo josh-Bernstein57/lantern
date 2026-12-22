@@ -757,7 +757,9 @@ function refresh(item) {
 }
 
 export async function show(options) {
-    const commands = await getCommands(options);
+    // Commands of the caller's own go first: { id, name, icon, run }, where run may return a promise
+    const extraCommands = options.extraCommands || [];
+    const commands = [ ...extraCommands, ...await getCommands(options) ];
     if (!commands.length) {
         throw new Error('No item commands present');
     }
@@ -767,6 +769,12 @@ export async function show(options) {
         positionTo: options.positionTo,
         resolveOnClick: ['share']
     });
+
+    const extraCommand = extraCommands.find(command => command.id === id);
+    if (extraCommand) {
+        await extraCommand.run();
+        return { command: id, updated: true, deleted: false, itemId: options.item.Id };
+    }
 
     return executeCommand(options.item, id, options);
 }

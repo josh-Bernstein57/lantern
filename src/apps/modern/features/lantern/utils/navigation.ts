@@ -10,8 +10,10 @@ export const NavId = {
     Settings: 'settings'
 } as const;
 
-/** "My List" opens the favourites tab of Home. */
+/** My List keeps the address of the existing Home's favourites tab. */
 export const MY_LIST_HREF = '#/home?tab=1';
+export const FAVORITES_HREF = `${MY_LIST_HREF}&view=favorites`;
+export const HISTORY_HREF = `${MY_LIST_HREF}&view=history`;
 
 interface CurrentNavParams {
     pathname: string;

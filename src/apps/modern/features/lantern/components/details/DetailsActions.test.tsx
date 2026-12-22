@@ -11,12 +11,17 @@ const mocks = vi.hoisted(() => ({
     shuffle: vi.fn(),
     focus: vi.fn(),
     toggleFavorite: vi.fn(() => Promise.resolve()),
+    toggleWatchlist: vi.fn(() => Promise.resolve()),
     togglePlayed: vi.fn(() => Promise.resolve())
 }));
 
 vi.mock('lib/globalize', () => ({ default: { translate: (key: string) => key } }));
 vi.mock('hooks/useApi', () => ({ useApi: () => ({ api: {}, user: { Id: 'u' } }) }));
 vi.mock('hooks/useItem', () => ({ getItemQuery: vi.fn() }));
+vi.mock('scripts/settings/userSettings', () => ({ get: () => undefined, set: vi.fn() }));
+vi.mock('../../hooks/useToggleWatchlist', () => ({
+    useToggleWatchlist: () => ({ mutateAsync: mocks.toggleWatchlist, isPending: false })
+}));
 vi.mock('components/focusManager', () => ({ default: { focus: mocks.focus } }));
 vi.mock('components/itemContextMenu', () => ({ default: { show: vi.fn() } }));
 vi.mock('components/itemHelper', () => ({ default: { canRate: () => true, canMarkPlayed: () => true } }));
@@ -94,9 +99,17 @@ describe('DetailsActions', () => {
     it('adds to My List at once, then refetches once the server has it', async () => {
         const { onUserDataChange, onChanged } = show(film);
         fireEvent.click(screen.getByRole('button', { name: 'LanternAddToMyList' }));
+        expect(onUserDataChange).toHaveBeenCalledWith(expect.objectContaining({ Likes: true }));
+        expect(mocks.toggleWatchlist).toHaveBeenCalledWith(film);
+        await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    });
+
+    it('keeps favourites apart from My List', () => {
+        const { onUserDataChange } = show(film);
+        fireEvent.click(screen.getByRole('button', { name: 'AddToFavorites' }));
         expect(onUserDataChange).toHaveBeenCalledWith(expect.objectContaining({ IsFavorite: true }));
         expect(mocks.toggleFavorite).toHaveBeenCalledWith({ itemId: 'f', isFavorite: false });
-        await waitFor(() => expect(onChanged).toHaveBeenCalled());
+        expect(mocks.toggleWatchlist).not.toHaveBeenCalled();
     });
 
     it('puts the change back when the server refuses it', async () => {
@@ -127,6 +140,6 @@ describe('DetailsActions', () => {
     it('puts focus on the first button on TV when there is nothing to play (a person)', () => {
         show({ Id: 'p', Name: 'Someone', Type: 'Person', UserData: { IsFavorite: false, Key: 'p' } }, 'tv');
         expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument();
-        expect(mocks.focus).toHaveBeenCalledWith(screen.getByRole('button', { name: 'LanternAddToMyList' }));
+        expect(mocks.focus).toHaveBeenCalledWith(screen.getByRole('button', { name: 'AddToFavorites' }));
     });
 });

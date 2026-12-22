@@ -1,6 +1,6 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
-import BookmarkBorderRounded from '@mui/icons-material/BookmarkBorderRounded';
-import BookmarkRounded from '@mui/icons-material/BookmarkRounded';
+import FavoriteBorderRounded from '@mui/icons-material/FavoriteBorderRounded';
+import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
 import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
 import MovieRounded from '@mui/icons-material/MovieRounded';
 import MusicNoteRounded from '@mui/icons-material/MusicNoteRounded';
@@ -338,7 +338,7 @@ export const VolumeControl: FC<VolumeControlProps> = ({ state, isSliderAlwaysSho
     );
 };
 
-/** My List, for the full item (the player's copy has no user data). */
+/** The favourites heart, for the full item (the player's copy has no user data). */
 export const MyListButton: FC<{ item: BaseItemDto }> = ({ item }) => {
     const { api, user } = useApi();
     const queryClient = useQueryClient();
@@ -352,7 +352,7 @@ export const MyListButton: FC<{ item: BaseItemDto }> = ({ item }) => {
         const isFavorite = Boolean(full.UserData.IsFavorite);
         queryClient.setQueryData(queryKey, { ...full, UserData: { ...full.UserData, IsFavorite: !isFavorite } });
         toggleFavorite({ itemId: item.Id!, isFavorite }).catch((err: unknown) => {
-            console.error('[Lantern player] failed to update My List', err);
+            console.error('[Lantern player] failed to update favourites', err);
             queryClient.setQueryData(queryKey, full);
         });
     }, [ api, full, isPending, item.Id, queryClient, toggleFavorite, user?.Id ]);
@@ -361,11 +361,11 @@ export const MyListButton: FC<{ item: BaseItemDto }> = ({ item }) => {
     const isFavorite = Boolean(full.UserData.IsFavorite);
     return (
         <PlayerButton
-            label={globalize.translate(isFavorite ? 'LanternRemoveFromMyList' : 'LanternAddToMyList')}
+            label={globalize.translate(isFavorite ? 'RemoveFromFavorites' : 'AddToFavorites')}
             isActive={isFavorite}
             onClick={onClick}
         >
-            {isFavorite ? <BookmarkRounded /> : <BookmarkBorderRounded />}
+            {isFavorite ? <FavoriteRounded /> : <FavoriteBorderRounded />}
         </PlayerButton>
     );
 };

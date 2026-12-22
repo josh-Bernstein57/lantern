@@ -71,6 +71,11 @@ const RESOLUTION = [
     { badge: 'HD', width: 1200, height: 700 }
 ];
 
+/** A film or episode in 4K, from the size in its list entry (lists don't carry the tracks). */
+export function is4K({ Type, Width, Height }: BaseItemDto) {
+    return (Type === BaseItemKind.Movie || Type === BaseItemKind.Episode) && ((Width ?? 0) >= RESOLUTION[0].width || (Height ?? 0) >= RESOLUTION[0].height);
+}
+
 /**
  * Short labels for the picture and sound of a version: 4K/HD, HDR or Dolby Vision, and 5.1, 7.1 or Atmos.
  * Standard definition and stereo go unsaid.

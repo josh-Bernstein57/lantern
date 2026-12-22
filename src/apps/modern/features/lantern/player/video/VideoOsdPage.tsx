@@ -20,6 +20,7 @@ import { type PlayerSnapshot, playerActions, usePlayerState } from '../playerSto
 import { BottomBar, MobileTransport, SyncPlayIndicator, TopBar } from './OsdBars';
 import { type FocusTarget, type OsdKeyContext, onOsdCommand, onOsdKey, type SheetKind } from './osdKeys';
 import ChapterSheet from './ChapterSheet';
+import QualitySheet from './QualitySheet';
 import TrackSheet from './TrackSheet';
 import { usePlayerStats, useSkipPrompt, useSubtitleSync, useSyncPlayStatus, useUpNext } from './useVideoExtras';
 import { useVideoPlayer } from './useVideoPlayer';
@@ -375,6 +376,7 @@ const VideoOsd: FC = () => {
 
     if (!item) return null;
 
+    const isLocal = Boolean((info.player as { isLocalPlayer?: boolean } | undefined)?.isLocalPlayer);
     const transport = { state, isTv, playRef, onPlayPause, onSeekStep: seek.step, isTenSeconds };
 
     return (
@@ -426,9 +428,17 @@ const VideoOsd: FC = () => {
             {isSheetOpen && (
                 <>
                     <Box onClick={closeSheet} sx={{ position: 'absolute', inset: 0, bgcolor: 'rgba(0, 0, 0, 0.3)' }} />
-                    {sheet === 'tracks' ? (
-                        <TrackSheet info={info} onClose={closeSheet} onOpenSettings={onOpenSettings} isTv={isTv} />
-                    ) : (
+                    {sheet === 'tracks' && (
+                        <TrackSheet
+                            info={info}
+                            onClose={closeSheet}
+                            onOpenSettings={onOpenSettings}
+                            onOpenQuality={isLocal ? () => openSheet('quality') : undefined}
+                            isTv={isTv}
+                        />
+                    )}
+                    {sheet === 'quality' && <QualitySheet info={info} onClose={closeSheet} isTv={isTv} />}
+                    {sheet === 'chapters' && (
                         <ChapterSheet
                             item={item}
                             mediaSourceId={info.mediaSourceId}

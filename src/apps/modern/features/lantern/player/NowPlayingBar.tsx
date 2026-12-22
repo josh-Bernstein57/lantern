@@ -67,7 +67,7 @@ const DesktopBar: FC<{ state: PlayerSnapshot; item: BaseItemDto }> = ({ state, i
         </Box>
 
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', '& > * + *': { marginLeft: '8px' } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', '&& > * + *': { marginLeft: '8px' } }}>
                 <ShuffleButton state={state} />
                 <PreviousButton />
                 <PlayPauseButton isPaused={state.isPaused} size={40} />

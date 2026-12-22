@@ -3,6 +3,8 @@ import type { UserItemDataDto } from '@jellyfin/sdk/lib/generated-client/models/
 import BookmarkBorderRounded from '@mui/icons-material/BookmarkBorderRounded';
 import BookmarkRounded from '@mui/icons-material/BookmarkRounded';
 import CheckRounded from '@mui/icons-material/CheckRounded';
+import FavoriteBorderRounded from '@mui/icons-material/FavoriteBorderRounded';
+import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import MoreVertRounded from '@mui/icons-material/MoreVertRounded';
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
@@ -20,10 +22,14 @@ import { useApi } from 'hooks/useApi';
 import { useItem } from 'hooks/useItem';
 import globalize from 'lib/globalize';
 
+import { useToggleWatchlist } from '../hooks/useToggleWatchlist';
+import { getMediaBadges } from '../utils/details';
 import { getCardImage } from '../utils/itemImage';
 import { getCardText, getMetaLine } from '../utils/itemText';
 import { isResumable, playItem } from '../utils/playItem';
 import { hasWideArtwork } from '../utils/preview';
+import { guardSpoilers, isSpoiler, SPOILER_IMAGE_SX } from '../utils/spoilers';
+import { canWatchlist, isOnWatchlist } from '../utils/watchlist';
 
 /** Wide enough for the largest preview on a high-density screen. */
 const IMAGE_WIDTH = 840;
@@ -88,8 +94,12 @@ const ItemPreview: FC<ItemPreviewProps> = ({
     const { api } = useApi();
     // The list the card came from has no synopsis or genres, and often no wide artwork
     const { data, isPending } = useItem(item.Id);
-    const details = (data as BaseItemDto | undefined) ?? item;
+    const loaded = (data as BaseItemDto | undefined) ?? item;
+    const isHidden = isSpoiler(item);
+    const details = isHidden ? guardSpoilers(loaded) : loaded;
+    const badges = getMediaBadges(loaded.MediaSources?.[0]);
     const { mutateAsync: toggleFavorite, isPending: isFavoritePending } = useToggleFavoriteMutation();
+    const { mutateAsync: toggleWatchlist, isPending: isWatchlistPending } = useToggleWatchlist();
     const { mutateAsync: togglePlayed, isPending: isPlayedPending } = useTogglePlayedMutation();
 
     const isWide = hasWideArtwork(item);
@@ -97,7 +107,7 @@ const ItemPreview: FC<ItemPreviewProps> = ({
     const image = isWide || !isPending ?
         getCardImage(api, artworkItem, 'landscape', IMAGE_WIDTH, { preferEpisodeImage: true }) :
         undefined;
-    const { title, subtitle } = getCardText(item);
+    const { title, subtitle } = getCardText(guardSpoilers(item));
     const meta = getMetaLine(details);
     const isFavorite = Boolean(item.UserData?.IsFavorite);
     const isPlayed = Boolean(item.UserData?.Played);
@@ -128,6 +138,13 @@ const ItemPreview: FC<ItemPreviewProps> = ({
         change({ IsFavorite: !isFavorite }, () => toggleFavorite({ itemId: item.Id!, isFavorite }));
     }, [ change, isFavorite, isFavoritePending, item, toggleFavorite ]);
 
+    const canList = canWatchlist(item);
+    const isListed = isOnWatchlist(item);
+    const onToggleWatchlist = useCallback(() => {
+        if (isWatchlistPending) return;
+        change({ Likes: isListed ? null : true }, () => toggleWatchlist(item));
+    }, [ change, isListed, isWatchlistPending, item, toggleWatchlist ]);
+
     const onTogglePlayed = useCallback(() => {
         if (isPlayedPending) return;
         // The server also forgets the position, either way
@@ -151,14 +168,14 @@ const ItemPreview: FC<ItemPreviewProps> = ({
                 href={href}
                 tabIndex={-1}
                 aria-hidden
-                sx={{ display: 'block', position: 'relative', paddingTop: '56.25%', bgcolor: 'action.hover' }}
+                sx={{ display: 'block', position: 'relative', overflow: 'hidden', paddingTop: '56.25%', bgcolor: 'action.hover' }}
             >
                 {image && (
                     <Box
                         component='img'
                         src={image.url}
                         alt=''
-                        sx={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                        sx={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', ...(isHidden && SPOILER_IMAGE_SX) }}
                     />
                 )}
             </Box>
@@ -170,19 +187,28 @@ const ItemPreview: FC<ItemPreviewProps> = ({
                 />
             )}
             <Box sx={{ p: '16px' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', mb: '12px', '& > * + *': { marginLeft: '8px' } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: '12px', '&& > * + *': { marginLeft: '8px' } }}>
                     {playbackManager.canPlay(item) && (
                         <Action label={globalize.translate(isResumable(item) ? 'ButtonResume' : 'Play')} isPrimary onClick={onPlay}>
                             <PlayArrowRounded />
                         </Action>
                     )}
-                    {itemHelper.canRate(item) && (
+                    {canList && (
                         <Action
-                            label={globalize.translate(isFavorite ? 'LanternRemoveFromMyList' : 'LanternAddToMyList')}
+                            label={globalize.translate(isListed ? 'LanternRemoveFromMyList' : 'LanternAddToMyList')}
+                            isActive={isListed}
+                            onClick={onToggleWatchlist}
+                        >
+                            {isListed ? <BookmarkRounded /> : <BookmarkBorderRounded />}
+                        </Action>
+                    )}
+                    {!canList && itemHelper.canRate(item) && (
+                        <Action
+                            label={globalize.translate(isFavorite ? 'RemoveFromFavorites' : 'AddToFavorites')}
                             isActive={isFavorite}
                             onClick={onToggleFavorite}
                         >
-                            {isFavorite ? <BookmarkRounded /> : <BookmarkBorderRounded />}
+                            {isFavorite ? <FavoriteRounded /> : <FavoriteBorderRounded />}
                         </Action>
                     )}
                     {item.UserData && itemHelper.canMarkPlayed(item) && (
@@ -208,7 +234,7 @@ const ItemPreview: FC<ItemPreviewProps> = ({
                 )}
                 {/* Fixed heights, so the preview doesn't grow or jump when the synopsis arrives */}
                 <Typography variant='caption' component='p' noWrap sx={{ minHeight: '1.35em', color: 'text.secondary', mt: '2px' }}>
-                    {meta}
+                    {[ meta, ...badges ].filter(Boolean).join('  ·  ')}
                 </Typography>
                 <Typography
                     variant='body2'

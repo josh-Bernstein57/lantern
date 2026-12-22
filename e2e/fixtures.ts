@@ -66,21 +66,47 @@ export class Library {
     setUserData = (id: string, body: object) =>
         this.call(`/UserItems/${id}/UserData?userId=${this.session.userId}`, { method: 'POST', body });
 
-    /** Puts every title back to unwatched, not in My List. */
+    /** Changes the user's preferences, which follow them from device to device. */
+    async setPreferences(change: (current: Record<string, string>) => Record<string, string>) {
+        const path = `/DisplayPreferences/usersettings?userId=${this.session.userId}&client=emby`;
+        const preferences = await this.call(path);
+        await this.call(path, { method: 'POST', body: { ...preferences, CustomPrefs: change(preferences.CustomPrefs ?? {}) } });
+    }
+
+    like = (id: string, likes: boolean) =>
+        this.call(`/UserItems/${id}/Rating?userId=${this.session.userId}${likes ? '&likes=true' : ''}`, { method: likes ? 'POST' : 'DELETE' });
+
+    /** Puts every title back to unwatched, on no list, and Lantern's preferences back to how they start. */
     async reset() {
         const query = new URLSearchParams({ userId: this.session.userId, recursive: 'true', includeItemTypes: 'Movie,Episode,Series,Audio,MusicAlbum' });
         const { Items } = await this.call(`/Items?${query}`);
         for (const item of Items) {
-            const { Played, IsFavorite, PlaybackPositionTicks, PlayCount } = item.UserData ?? {};
-            if (Played || IsFavorite || PlaybackPositionTicks || PlayCount) {
-                await this.setUserData(item.Id, { Played: false, IsFavorite: false, PlaybackPositionTicks: 0, PlayCount: 0, LastPlayedDate: null });
+            const { Played, IsFavorite, Likes, PlaybackPositionTicks, PlayCount, LastPlayedDate } = item.UserData ?? {};
+            if (Likes) await this.like(item.Id, false);
+            if (IsFavorite) await this.setUserData(item.Id, { IsFavorite: false });
+            // The only way to clear the date it was last played, which orders Next Up and the history
+            if (Played || PlaybackPositionTicks || PlayCount || LastPlayedDate) {
+                await this.call(`/UserPlayedItems/${item.Id}?userId=${this.session.userId}`, { method: 'DELETE' });
             }
         }
+        await this.setPreferences(current => Object.fromEntries(Object.entries(current).filter(([ name ]) => !name.startsWith('lantern'))));
     }
 }
 
 /** The film or episode on screen. */
 export const video = (page: Page) => page.locator('video');
+
+/** Loads a page as if from another day: Lantern reuses answers from the server for a minute, even after a reload. */
+export const openFresh = async (page: Page, url: string) => {
+    // Somewhere on the server without Lantern, which would write its answers back
+    await page.goto('/web/robots.txt');
+    await page.evaluate(() => new Promise<void>((resolve, reject) => {
+        const request = indexedDB.deleteDatabase('keyval-store');
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(new Error('could not clear the saved answers'));
+    }));
+    await page.goto(url);
+};
 
 export const position = (page: Page) => video(page).evaluate((element: HTMLVideoElement) => element.currentTime);
 

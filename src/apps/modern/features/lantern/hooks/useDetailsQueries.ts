@@ -81,7 +81,8 @@ export const useNextEpisode = (seriesId?: string | null) => {
             seriesId: seriesId!,
             userId: user!.Id,
             limit: 1,
-            fields: [ ItemFields.MediaSourceCount ],
+            // The files, for the show's picture and sound marks
+            fields: [ ItemFields.MediaSourceCount, ItemFields.MediaSources ],
             enableResumable: true,
             enableTotalRecordCount: false
         }, { signal })).data.Items?.[0] ?? null,

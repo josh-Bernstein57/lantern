@@ -4,7 +4,7 @@ import React, { type FC } from 'react';
 import { type CardShape, MediaRow, useLayoutMode } from 'components/ui';
 
 import { PAGE_GUTTER } from './Billboard';
-import ItemCard from './ItemCard';
+import ItemCard, { type CardList } from './ItemCard';
 
 interface ItemRowProps {
     title: string;
@@ -21,12 +21,14 @@ interface ItemRowProps {
     context?: string;
     /** On a show's own page: name episodes without the show. */
     isInShow?: boolean;
+    /** Which list it is, for the ways to take a title out of it. */
+    row?: CardList;
     onChanged: () => void;
 }
 
 /** A titled row of server items. Rows with nothing in them aren't shown. */
 const ItemRow: FC<ItemRowProps> = ({
-    title, items, shape, seeAllHref, isRecording, updatedAt, preferEpisodeImage, context, isInShow, onChanged
+    title, items, shape, seeAllHref, isRecording, updatedAt, preferEpisodeImage, context, isInShow, row, onChanged
 }) => {
     const layout = useLayoutMode();
     if (!items?.length) return null;
@@ -48,6 +50,7 @@ const ItemRow: FC<ItemRowProps> = ({
                     preferEpisodeImage={preferEpisodeImage}
                     context={context}
                     isInShow={isInShow}
+                    row={row}
                     onChanged={onChanged}
                 />
             ))}

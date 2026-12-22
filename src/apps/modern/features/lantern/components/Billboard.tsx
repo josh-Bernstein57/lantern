@@ -190,7 +190,7 @@ const Billboard: FC<BillboardProps> = ({ item }) => {
                     </Typography>
                 )}
 
-                <Box sx={{ display: 'flex', '& > * + *': { marginLeft: '12px' } }}>
+                <Box sx={{ display: 'flex', '&& > * + *': { marginLeft: '12px' } }}>
                     <Button
                         variant='contained'
                         size='large'

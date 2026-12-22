@@ -153,7 +153,7 @@ const MainControls: FC<{ state: PlayerSnapshot; layout: UiLayout; playRef?: RefO
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: layout === 'tv' ? '2.5rem' : '2rem',
-                '& > * + *': { marginLeft: layout === 'mobile' ? '12px' : '20px' }
+                '&& > * + *': { marginLeft: layout === 'mobile' ? '12px' : '20px' }
             }}
         >
             <ShuffleButton state={state} size={size} />
@@ -194,7 +194,7 @@ const PanelTabs: FC<PanelTabsProps> = ({ panel, isLyricsAvailable, isVideo, isTv
         </Button>
     );
     return (
-        <Box sx={{ display: 'flex', mb: 2, '& > * + *': { marginLeft: '8px' } }}>
+        <Box sx={{ display: 'flex', mb: 2, '&& > * + *': { marginLeft: '8px' } }}>
             {tab('queue', globalize.translate('LanternUpNext'))}
             {isLyricsAvailable && tab('lyrics', globalize.translate('Lyrics'))}
             {isVideo && tab('tracks', globalize.translate('LanternAudioAndSubtitles'))}

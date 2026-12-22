@@ -1,28 +1,5 @@
-import type { Page } from '@playwright/test';
-
 import { expect, playing, position, subtitle, test } from '../fixtures';
-
-/** What has focus, as a viewer would name it. */
-const focused = (page: Page) => page.evaluate(() => {
-    const element = document.activeElement as HTMLElement | null;
-    return element && element !== document.body ? (element.getAttribute('aria-label') || element.innerText || element.tagName).trim() : '';
-});
-
-const press = async (page: Page, ...keys: string[]) => {
-    for (const key of keys) {
-        await page.keyboard.press(key);
-        await page.waitForTimeout(120);
-    }
-};
-
-/** Presses `key` until what has focus matches; fails if the remote can't get there. */
-const moveTo = async (page: Page, key: string, target: RegExp, limit = 15) => {
-    for (let i = 0; i <= limit; i++) {
-        if (target.test(await focused(page))) return;
-        await press(page, key);
-    }
-    throw new Error(`Pressing ${key} never reached ${target}; focus is on "${await focused(page)}"`);
-};
+import { focused, moveTo, press } from '../remote';
 
 // The exit criterion of Phases 3 to 5 in docs/DESIGN_PLAN.md, with keys only
 test('everything by remote', async ({ page, library }) => {

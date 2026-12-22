@@ -23,6 +23,7 @@ import globalize from 'lib/globalize';
 
 import NowPlayingBar from '../player/NowPlayingBar';
 import { useTvNowPlaying } from '../player/useTvNowPlaying';
+import UndoToast from './UndoToast';
 import { getCurrentNavId, MY_LIST_HREF, NavId } from '../utils/navigation';
 
 /** Libraries in the mobile tab bar, beside Home, Search and My List (five tabs at most). */
@@ -125,6 +126,7 @@ const LanternShell: FC<PropsWithChildren> = ({ children }) => {
         >
             {children}
             <NowPlayingBar />
+            <UndoToast />
         </AppShell>
     );
 };

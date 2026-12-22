@@ -53,6 +53,27 @@ describe('MediaCard', () => {
         expect(onMenuClick).toHaveBeenCalledTimes(3);
     });
 
+    it('opens the item menu by holding OK on TV, and clicks when it is only pressed', () => {
+        vi.useFakeTimers();
+        const onMenuClick = vi.fn();
+        const onClick = vi.fn();
+        renderUi(<MediaCard title='Film' onClick={onClick} onMenuClick={onMenuClick} />, 'tv');
+        const card = screen.getByRole('button', { name: /Film/ });
+
+        fireEvent.keyDown(card, { key: 'Enter' });
+        fireEvent.keyUp(card, { key: 'Enter' });
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(onMenuClick).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(card, { key: 'Enter' });
+        fireEvent.keyDown(card, { key: 'Enter', repeat: true });
+        vi.advanceTimersByTime(600);
+        fireEvent.keyUp(card, { key: 'Enter' });
+        expect(onMenuClick).toHaveBeenCalledTimes(1);
+        expect(onClick).toHaveBeenCalledTimes(1);
+        vi.useRealTimers();
+    });
+
     it('keeps the menu button out of the tab order', () => {
         renderUi(<MediaCard title='Film' onMenuClick={vi.fn()} />);
         expect(screen.getByRole('button', { name: 'ButtonMore' })).toHaveAttribute('tabindex', '-1');

@@ -12,6 +12,7 @@ import globalize from 'lib/globalize';
 
 import { useExtras, useRefreshDetails, useSeasonEpisodes, useSimilarItems } from '../../hooks/useDetailsQueries';
 import { getCredits, getDefaultChoice, getMediaBadges, getTracks, type TrackChoice } from '../../utils/details';
+import { guardSpoilers } from '../../utils/spoilers';
 import ItemRow from '../ItemRow';
 import DetailsActions from './DetailsActions';
 import DetailsHero from './DetailsHero';
@@ -82,7 +83,7 @@ const LanternDetails: FC<{ item: BaseItemDto }> = ({ item: loadedItem }) => {
     // A change made with the buttons shows at once, until the item has been refetched
     const [ changed, setChanged ] = useState<{ item: BaseItemDto; userData: UserItemDataDto }>();
     const item = useMemo(() => (
-        changed?.item === loadedItem ? { ...loadedItem, UserData: changed.userData } : loadedItem
+        guardSpoilers(changed?.item === loadedItem ? { ...loadedItem, UserData: changed.userData } : loadedItem)
     ), [ changed, loadedItem ]);
     const onUserDataChange = useCallback((userData: UserItemDataDto | undefined) => {
         setChanged(userData ? { item: loadedItem, userData } : undefined);

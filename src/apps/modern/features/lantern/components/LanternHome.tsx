@@ -15,6 +15,7 @@ import * as userSettings from 'scripts/settings/userSettings';
 import { useBillboardItem } from '../hooks/useHomeQueries';
 import { useRefreshHome } from '../hooks/useRefreshHome';
 import { getLanternSections } from '../utils/homeSections';
+import { isWatchRowsJoined } from '../utils/preferences';
 import Billboard from './Billboard';
 import HomeRows from './HomeRows';
 
@@ -48,7 +49,7 @@ const LanternHome = () => {
     const { data: views, isPending: isViewsPending } = useUserViews();
     const { data: billboardItem, isPending: isBillboardPending } = useBillboardItem();
     const onChanged = useRefreshHome();
-    const sections = useMemo(() => getLanternSections(slot => userSettings.get('homesection' + slot)), []);
+    const sections = useMemo(() => getLanternSections(slot => userSettings.get('homesection' + slot), isWatchRowsJoined()), []);
 
     useEffect(() => {
         clearBackdrop(true);

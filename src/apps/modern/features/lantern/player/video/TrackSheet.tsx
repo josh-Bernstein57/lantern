@@ -1,6 +1,7 @@
 import type { MediaStream } from '@jellyfin/sdk/lib/generated-client/models/media-stream';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
+import HelpOutlineRounded from '@mui/icons-material/HelpOutlineRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -112,7 +113,8 @@ export const SidePanel: FC<SidePanelProps> = ({ title, onClose, isTv, children }
                 top: 0,
                 right: 0,
                 bottom: 0,
-                width: isTv ? '34vw' : 'min(380px, 100vw)',
+                boxSizing: 'border-box',
+                width: isTv ? '40vw' : 'min(428px, 100vw)',
                 p: isTv ? `${TV.safeAreaY} 3vw` : 3,
                 bgcolor: 'rgba(10, 10, 10, 0.92)',
                 color: 'text.primary',
@@ -182,14 +184,22 @@ interface TrackSheetProps {
     onClose: () => void;
     /** Quality, speed, aspect ratio and the rest: the existing settings menu. */
     onOpenSettings: (event: MouseEvent<HTMLElement>) => void;
+    /** "Why does this look bad?", for a video playing here. */
+    onOpenQuality?: () => void;
     isTv: boolean;
 }
 
 /** Audio and subtitles, picked from a panel at the side of the picture, with the way to quality and speed under them. */
-const TrackSheet: FC<TrackSheetProps> = ({ info, onClose, onOpenSettings, isTv }) => (
+const TrackSheet: FC<TrackSheetProps> = ({ info, onClose, onOpenSettings, onOpenQuality, isTv }) => (
     <SidePanel title={globalize.translate('LanternAudioAndSubtitles')} onClose={onClose} isTv={isTv}>
         <TrackLists info={info} isTv={isTv} />
-        <ButtonBase onClick={onOpenSettings} sx={{ ...panelRowSx(isTv), mt: 'auto', color: 'text.secondary' }}>
+        {onOpenQuality && (
+            <ButtonBase onClick={onOpenQuality} sx={{ ...panelRowSx(isTv), mt: 'auto', color: 'text.secondary' }}>
+                <HelpOutlineRounded sx={{ fontSize: '1.2em' }} />
+                {globalize.translate('LanternWhyBad')}
+            </ButtonBase>
+        )}
+        <ButtonBase onClick={onOpenSettings} sx={{ ...panelRowSx(isTv), mt: onOpenQuality ? 0 : 'auto', color: 'text.secondary' }}>
             <TuneRounded sx={{ fontSize: '1.2em' }} />
             {globalize.translate('LanternQualityAndMore')}
         </ButtonBase>

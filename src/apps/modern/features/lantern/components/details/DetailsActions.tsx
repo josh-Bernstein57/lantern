@@ -3,6 +3,8 @@ import type { UserItemDataDto } from '@jellyfin/sdk/lib/generated-client/models/
 import BookmarkBorderRounded from '@mui/icons-material/BookmarkBorderRounded';
 import BookmarkRounded from '@mui/icons-material/BookmarkRounded';
 import CheckRounded from '@mui/icons-material/CheckRounded';
+import FavoriteBorderRounded from '@mui/icons-material/FavoriteBorderRounded';
+import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
 import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
 import MovieRounded from '@mui/icons-material/MovieRounded';
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
@@ -26,9 +28,11 @@ import { useApi } from 'hooks/useApi';
 import { getItemQuery } from 'hooks/useItem';
 import globalize from 'lib/globalize';
 
+import { useToggleWatchlist } from '../../hooks/useToggleWatchlist';
 import { isMusicPage, type TrackChoice } from '../../utils/details';
 import { getEpisodeNumber } from '../../utils/itemText';
 import { isResumable } from '../../utils/playItem';
+import { canWatchlist, isOnWatchlist } from '../../utils/watchlist';
 
 interface IconActionProps {
     label: string;
@@ -91,6 +95,7 @@ const DetailsActions: FC<DetailsActionsProps> = ({
     const layout = useLayoutMode();
     const playRef = useRef<HTMLButtonElement>(null);
     const { mutateAsync: toggleFavorite, isPending: isFavoritePending } = useToggleFavoriteMutation();
+    const { mutateAsync: toggleWatchlist, isPending: isWatchlistPending } = useToggleWatchlist();
     const { mutateAsync: togglePlayed, isPending: isPlayedPending } = useTogglePlayedMutation();
 
     const target = playTarget ?? item;
@@ -154,6 +159,13 @@ const DetailsActions: FC<DetailsActionsProps> = ({
         if (isFavoritePending) return;
         change({ IsFavorite: !isFavorite }, () => toggleFavorite({ itemId: item.Id!, isFavorite }));
     }, [ change, isFavorite, isFavoritePending, item, toggleFavorite ]);
+
+    const canList = canWatchlist(item);
+    const isListed = isOnWatchlist(item);
+    const onToggleWatchlist = useCallback(() => {
+        if (isWatchlistPending) return;
+        change({ Likes: isListed ? null : true }, () => toggleWatchlist(item));
+    }, [ change, isListed, isWatchlistPending, item, toggleWatchlist ]);
 
     const onTogglePlayed = useCallback(() => {
         if (isPlayedPending) return;
@@ -258,13 +270,22 @@ const DetailsActions: FC<DetailsActionsProps> = ({
                     <ShuffleRounded />
                 </IconAction>
             )}
+            {canList && (
+                <IconAction
+                    label={globalize.translate(isListed ? 'LanternRemoveFromMyList' : 'LanternAddToMyList')}
+                    isActive={isListed}
+                    onClick={onToggleWatchlist}
+                >
+                    {isListed ? <BookmarkRounded /> : <BookmarkBorderRounded />}
+                </IconAction>
+            )}
             {itemHelper.canRate(item) && (
                 <IconAction
-                    label={globalize.translate(isFavorite ? 'LanternRemoveFromMyList' : 'LanternAddToMyList')}
+                    label={globalize.translate(isFavorite ? 'RemoveFromFavorites' : 'AddToFavorites')}
                     isActive={isFavorite}
                     onClick={onToggleFavorite}
                 >
-                    {isFavorite ? <BookmarkRounded /> : <BookmarkBorderRounded />}
+                    {isFavorite ? <FavoriteRounded /> : <FavoriteBorderRounded />}
                 </IconAction>
             )}
             {item.UserData && itemHelper.canMarkPlayed(item) && (
@@ -276,7 +297,6 @@ const DetailsActions: FC<DetailsActionsProps> = ({
                     <CheckRounded />
                 </IconAction>
             )}
-            { }
             <IconAction label={globalize.translate('ButtonMore')} onClick={onMore}>
                 <MoreHorizRounded />
             </IconAction>

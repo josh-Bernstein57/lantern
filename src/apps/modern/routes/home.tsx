@@ -7,6 +7,7 @@ import { clearBackdrop } from '../../../components/backdrop/backdrop';
 import layoutManager from '../../../components/layoutManager';
 import Page from '../../../components/Page';
 import LanternHome from '../features/lantern/components/LanternHome';
+import LanternMyList from '../features/lantern/components/LanternMyList';
 import { EventType } from 'constants/eventType';
 import Events from 'utils/events';
 
@@ -186,10 +187,10 @@ const LegacyHome = () => {
     );
 };
 
-/** Lantern's Home when the Lantern interface (beta) is on; My List (tab 1) still uses the favourites tab below. */
+/** Lantern's Home and My List (tab 1, the existing favourites) when the Lantern interface (beta) is on. */
 const Home = () => {
     const [ searchParams ] = useSearchParams();
-    if (layoutManager.lantern && searchParams.get('tab') !== '1') return <LanternHome />;
+    if (layoutManager.lantern) return searchParams.get('tab') === '1' ? <LanternMyList /> : <LanternHome />;
     return <LegacyHome />;
 };
 

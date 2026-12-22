@@ -6,7 +6,7 @@ import { playerActions } from '../playerStore';
 export type FocusTarget = 'play' | 'scrubber';
 
 /** The panels at the side of the picture. */
-export type SheetKind = 'tracks' | 'chapters';
+export type SheetKind = 'tracks' | 'chapters' | 'quality';
 
 /** The controls' state and actions, as the keys need them. */
 export interface OsdKeyContext {

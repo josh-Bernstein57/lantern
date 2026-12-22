@@ -14,6 +14,8 @@ interface Violation {
 const PAGES: { name: string, path: (id: (name: string, type?: string) => Promise<string>) => Promise<string> | string }[] = [
     { name: 'home', path: () => '#/home' },
     { name: 'my-list', path: () => '#/home?tab=1' },
+    { name: 'favorites', path: () => '#/home?tab=1&view=favorites' },
+    { name: 'history', path: () => '#/home?tab=1&view=history' },
     { name: 'films', path: () => '#/movies?collectionType=movies' },
     { name: 'shows', path: () => '#/tv?collectionType=tvshows' },
     { name: 'music', path: () => '#/music?collectionType=music' },
@@ -31,11 +33,13 @@ const PAGES: { name: string, path: (id: (name: string, type?: string) => Promise
 
 for (const { name, path } of PAGES) {
     test(`${name}: fits the screen and is accessible`, async ({ page, library }) => {
-        if (name === 'my-list') await library.setUserData((await library.find('Harbour Lights')).Id, { IsFavorite: true });
+        if (name === 'my-list') await library.like((await library.find('Harbour Lights')).Id, true);
+        if (name === 'favorites') await library.setUserData((await library.find('Harbour Lights')).Id, { IsFavorite: true });
+        if (name === 'history') {
+            await library.setUserData((await library.find('Harbour Lights')).Id, { Played: true, LastPlayedDate: new Date().toISOString() });
+        }
         await page.goto(`/web/${await path(async (item, type) => (await library.find(item, type)).Id)}`);
-        // My List is still the existing page, whose content leaves its <main> without a height
-        const shown = name === 'my-list' ? page.getByText('Harbour Lights').first() : page.getByRole('main').or(page.locator('[role=main]')).first();
-        await expect(shown).toBeVisible();
+        await expect(page.getByRole('main').or(page.locator('[role=main]')).first()).toBeVisible();
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1000);
         await page.screenshot({ path: test.info().outputPath('page.png') });

@@ -5,11 +5,13 @@ import React, { type FC, useCallback, useEffect, useRef } from 'react';
 
 import { DisplayPreferences } from './DisplayPreferences';
 import { ItemDetailPreferences } from './ItemDetailPreferences';
+import { LanternPreferences } from './LanternPreferences';
 import { LibraryPreferences } from './LibraryPreferences';
 import { useDisplaySettingForm } from '../hooks/useDisplaySettingForm';
 import { LocalizationPreferences } from './LocalizationPreferences';
 import { NextUpPreferences } from './NextUpPreferences';
 import type { DisplaySettingsValues } from '../types/displaySettingsValues';
+import layoutManager from 'components/layoutManager';
 import LoadingComponent from 'components/loading/LoadingComponent';
 import Page from 'components/Page';
 import globalize from 'lib/globalize';
@@ -48,6 +50,15 @@ const DisplaySettingsForm: FC<DisplaySettingsFormProps> = ({ isAutoSaved = false
         }
     }, [updateField, values]);
 
+    // A remote's OK is Enter, which browsers don't tick boxes with
+    const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLFormElement>) => {
+        const target = e.target as HTMLInputElement;
+        if (layoutManager.tv && e.key === 'Enter' && target.type === 'checkbox') {
+            e.preventDefault();
+            target.click();
+        }
+    }, []);
+
     const loadedValues = useRef<DisplaySettingsValues | null>(null);
     useEffect(() => {
         if (!isAutoSaved || !values) return;
@@ -71,8 +82,10 @@ const DisplaySettingsForm: FC<DisplaySettingsFormProps> = ({ isAutoSaved = false
             title={globalize.translate('Display')}
         >
             <div className='settingsContainer padded-left padded-right padded-bottom-page'>
+                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- for the boxes in it */}
                 <form
                     onSubmit={handleSubmitForm}
+                    onKeyDown={handleKeyDown}
                     style={{ margin: 'auto' }}
                 >
                     <Stack spacing={4}>
@@ -88,6 +101,7 @@ const DisplaySettingsForm: FC<DisplaySettingsFormProps> = ({ isAutoSaved = false
                             onChange={handleFieldChange}
                             values={values}
                         />
+                        {layoutManager.lantern && <LanternPreferences onChange={handleFieldChange} values={values} />}
                         <NextUpPreferences
                             onChange={handleFieldChange}
                             values={values}

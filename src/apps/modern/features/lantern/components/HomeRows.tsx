@@ -8,8 +8,9 @@ import type { CardShape } from 'components/ui';
 import { useApi } from 'hooks/useApi';
 import globalize from 'lib/globalize';
 
-import { useFavoritesRow, useLatestRow, useNextUpRow, useResumeRow } from '../hooks/useHomeQueries';
+import { useLatestRow, useNextUpRow, useResumeRow, useWatchlist, useWatchRow } from '../hooks/useHomeQueries';
 import type { LanternSection } from '../utils/homeSections';
+import { HISTORY_HREF, MY_LIST_HREF } from '../utils/navigation';
 import ItemRow from './ItemRow';
 import { ActiveRecordingsRow, LiveTvRow } from './LiveTvRows';
 
@@ -50,8 +51,20 @@ const RESUME_ROWS = {
 const ResumeRow: FC<RowProps & { kind: keyof typeof RESUME_ROWS }> = ({ kind, onChanged }) => {
     const { mediaType, title, shape } = RESUME_ROWS[kind];
     const { data } = useResumeRow(mediaType);
-    return <ItemRow title={globalize.translate(title)} items={data?.Items} shape={shape} onChanged={onChanged} />;
+    return <ItemRow title={globalize.translate(title)} items={data?.Items} shape={shape} row={kind === 'resume' ? 'watch' : undefined} onChanged={onChanged} />;
 };
+
+/** What to watch next, whether it's under way or the show's next episode. */
+const WatchRow: FC<RowProps> = ({ onChanged }) => (
+    <ItemRow
+        title={globalize.translate('HeaderContinueWatching')}
+        items={useWatchRow()}
+        shape='landscape'
+        seeAllHref={HISTORY_HREF}
+        row='watch'
+        onChanged={onChanged}
+    />
+);
 
 const NextUpRow: FC<RowProps> = ({ onChanged }) => {
     const { serverId } = useApi();
@@ -62,19 +75,20 @@ const NextUpRow: FC<RowProps> = ({ onChanged }) => {
             items={data?.Items}
             shape='landscape'
             seeAllHref={appRouter.getRouteUrl('nextup', { serverId })}
+            row='watch'
             onChanged={onChanged}
         />
     );
 };
 
 const MyListRow: FC<RowProps> = ({ onChanged }) => {
-    const { data } = useFavoritesRow();
+    const { data } = useWatchlist();
     return (
         <ItemRow
             title={globalize.translate('LanternMyList')}
             items={data}
             shape='portrait'
-            seeAllHref='#/home?tab=1'
+            seeAllHref={MY_LIST_HREF}
             onChanged={onChanged}
         />
     );
@@ -119,6 +133,8 @@ const HomeRows: FC<HomeRowsProps> = ({ sections, views, onChanged }) => {
                     case 'resumeaudio':
                     case 'resumebook':
                         return <ResumeRow key={section} kind={section} onChanged={onChanged} />;
+                    case 'watch':
+                        return <WatchRow key={section} onChanged={onChanged} />;
                     case 'nextup':
                         return <NextUpRow key={section} onChanged={onChanged} />;
                     case 'mylist':
