@@ -26,6 +26,7 @@ const hash = (pin: string, salt: string) => toHex(pbkdf2(toBytes(pin), toBytes(s
 
 /** What to store for a PIN. */
 export function protectPin(pin: string) {
+    // eslint-disable-next-line compat/compat -- the rule means crypto.subtle; this part is in every browser we support
     const salt = toHex(crypto.getRandomValues(new Uint8Array(SALT_BYTES)));
     return `${salt}:${hash(pin, salt)}`;
 }
