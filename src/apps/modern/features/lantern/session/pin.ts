@@ -1,5 +1,5 @@
 import { pbkdf2 } from '@noble/hashes/pbkdf2';
-import { sha256 } from '@noble/hashes/sha2';
+import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, randomBytes, utf8ToBytes } from '@noble/hashes/utils';
 
 /*
