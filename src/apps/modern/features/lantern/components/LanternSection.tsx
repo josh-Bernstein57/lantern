@@ -51,7 +51,8 @@ const LanternSection: FC<LanternSectionProps> = ({ title, url, items: allItems, 
     const layout = useLayoutMode();
     const queryClient = useQueryClient();
     const items = useMemo(() => (allItems as BaseItemDto[]).map(toProgram), [ allItems ]);
-    const shape = SHAPES[legacyShape ?? ''] ?? shapeFromArtwork(items);
+    // Programmes are wide whatever kind they are: guides rarely have posters
+    const shape = items[0]?.Type === 'Program' ? shapeFromArtwork(items) : SHAPES[legacyShape ?? ''] ?? shapeFromArtwork(items);
 
     const onChanged = useCallback(() => {
         void queryClient.invalidateQueries(queryKey ? { queryKey } : undefined);

@@ -187,7 +187,7 @@ const LegacyHome = () => {
     );
 };
 
-/** Lantern's Home and My List (tab 1, the existing favourites) when the Lantern interface (beta) is on. */
+/** Lantern's Home and My List (tab 1, the existing favourites) when the Lantern interface is on. */
 const Home = () => {
     const [ searchParams ] = useSearchParams();
     if (layoutManager.lantern) return searchParams.get('tab') === '1' ? <LanternMyList /> : <LanternHome />;

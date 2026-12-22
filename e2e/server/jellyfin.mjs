@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { makeMedia } from './media.mjs';
+import { makeChannels, makeGuide, makeMedia } from './media.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const PORT = Number(process.env.E2E_PORT ?? 8196);
@@ -89,8 +89,35 @@ export const stop = () => {
 const LIBRARIES = [
     { name: 'Films', type: 'movies', folder: 'movies' },
     { name: 'Shows', type: 'tvshows', folder: 'shows' },
-    { name: 'Music', type: 'music', folder: 'music' }
+    { name: 'Music', type: 'music', folder: 'music' },
+    { name: 'Books', type: 'books', folder: 'books' },
+    { name: 'Photos', type: 'homevideos', folder: 'photos' }
 ];
+
+/** A collection and a playlist, which only exist on the server. */
+const makeLists = async token => {
+    const { Id: userId } = await api('/Users/Me', { token });
+    const ids = async (names, type) => {
+        const { Items } = await api(`/Items?userId=${userId}&recursive=true&includeItemTypes=${type}`, { token });
+        return names.map(name => Items.find(item => item.Name === name).Id);
+    };
+    const films = await ids([ 'Harbour Lights', 'Paper Boats' ], 'Movie');
+    const shows = await ids([ 'Lighthouse Keepers' ], 'Series');
+    await api(`/Collections?name=Lighthouses&ids=${[ ...films, ...shows ].join(',')}`, { method: 'POST', token });
+    await api('/Playlists', { method: 'POST', token, body: { Name: 'Evening tunes', UserId: userId, MediaType: 'Audio', Ids: await ids([ 'Flood', 'Ebb', 'Slack' ], 'Audio') } });
+};
+
+/** Has the server read the channels and the guide again: the guide is written anew at every start. */
+const refreshGuide = async () => {
+    const token = (await signIn(USERS[0])).AccessToken;
+    const { Id } = (await api('/ScheduledTasks', { token })).find(task => task.Key === 'RefreshGuide');
+    await api(`/ScheduledTasks/Running/${Id}`, { method: 'POST', token });
+    await until('the TV guide', 120, async () => {
+        const channels = await api('/LiveTv/Channels', { token });
+        const programs = await api('/LiveTv/Programs?isAiring=true', { token });
+        return channels.Items.length === 3 && programs.Items.length === 3;
+    });
+};
 
 const setUp = async folder => {
     const [ admin, ...others ] = USERS;
@@ -108,17 +135,23 @@ const setUp = async folder => {
     }
 
     // The clips are short: let them be resumed and marked as watched like full-length ones
+    // Not on from the start, even for an administrator
+    const { Id: adminId, Policy: adminPolicy } = await api('/Users/Me', { token });
+    await api(`/Users/${adminId}/Policy`, { method: 'POST', token, body: { ...adminPolicy, EnableLiveTvManagement: true } });
+
     const configuration = await api('/System/Configuration', { token });
     await api('/System/Configuration', { method: 'POST', token, body: { ...configuration, MinResumeDurationSeconds: 10, ServerName: 'Lantern test server' } });
 
     for (const { name, type, folder: sub } of LIBRARIES) {
+        const hasVideos = type === 'movies' || type === 'tvshows';
         const query = new URLSearchParams({ name, collectionType: type, refreshLibrary: 'false' });
         await api(`/Library/VirtualFolders?${query}`, { method: 'POST', token, body: { LibraryOptions: {
             Enabled: true,
             PathInfos: [ { Path: `${folder}/${sub}` } ],
             EnableInternetProviders: false,
-            EnableChapterImageExtraction: type !== 'music',
-            ExtractChapterImagesDuringLibraryScan: type !== 'music',
+            EnablePhotos: true,
+            EnableChapterImageExtraction: hasVideos,
+            ExtractChapterImagesDuringLibraryScan: hasVideos,
             EnableTrickplayImageExtraction: type === 'movies',
             ExtractTrickplayImagesDuringLibraryScan: type === 'movies',
             TypeOptions: [ 'Movie', 'Series', 'Season', 'Episode', 'MusicArtist', 'MusicAlbum', 'Audio', 'Person' ]
@@ -130,8 +163,15 @@ const setUp = async folder => {
         const tasks = await api('/ScheduledTasks', { token });
         const counts = await api('/Items/Counts', { token });
         return tasks.every(task => task.State === 'Idle')
-            && counts.MovieCount === 3 && counts.SeriesCount === 2 && counts.EpisodeCount === 8 && counts.SongCount === 3;
+            && counts.MovieCount === 3 && counts.SeriesCount === 2 && counts.EpisodeCount === 8 && counts.SongCount === 3 && counts.BookCount === 2;
     });
+
+    await makeLists(token);
+    const { Items: [ clip ] } = await api('/Items?recursive=true&includeItemTypes=Movie&searchTerm=Paper', { token });
+    const innerPort = process.env.JELLYFIN_BIN ? PORT : 8096;
+    makeChannels(media, `http://127.0.0.1:${innerPort}/Videos/${clip.Id}/stream?static=true`);
+    await api('/LiveTv/TunerHosts', { method: 'POST', token, body: { Type: 'm3u', Url: `${folder}/livetv/channels.m3u`, FriendlyName: 'Test channels' } });
+    await api('/LiveTv/ListingProviders?validateListings=false', { method: 'POST', token, body: { Type: 'xmltv', Path: `${folder}/livetv/guide.xml`, EnableAllTuners: true } });
 };
 
 /** Starts the server; the first time (or with `fresh`) also sets it up. */
@@ -141,12 +181,14 @@ export const start = async ({ fresh = false } = {}) => {
     if (fresh) for (const part of [ 'server', 'config', 'cache', 'log' ]) rmSync(join(data, part), { recursive: true, force: true });
     mkdirSync(data, { recursive: true });
     makeMedia(media);
+    makeGuide(media);
     const folder = launch();
     const info = await until('the server to start', 120, async () => {
         await api('/Users/Public'); // the start-up page answers System/Info/Public before the server is ready
         return api('/System/Info/Public');
     });
     if (!info.StartupWizardCompleted) await setUp(folder);
+    await refreshGuide();
     return info;
 };
 

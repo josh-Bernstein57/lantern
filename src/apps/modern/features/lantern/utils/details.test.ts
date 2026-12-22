@@ -8,17 +8,13 @@ import {
 const source = (streams: object[], extra: object = {}) => ({ Id: 's1', MediaStreams: streams, ...extra }) as MediaSourceInfo;
 
 describe('hasLanternDetails', () => {
-    it('covers films, episodes, shows, seasons, albums, artists and people, and leaves the rest to the existing page for now', () => {
-        expect(hasLanternDetails({ Type: 'Movie' })).toBe(true);
-        expect(hasLanternDetails({ Type: 'Episode' })).toBe(true);
-        expect(hasLanternDetails({ Type: 'Series' })).toBe(true);
-        expect(hasLanternDetails({ Type: 'Season' })).toBe(true);
-        expect(hasLanternDetails({ Type: 'MusicAlbum' })).toBe(true);
-        expect(hasLanternDetails({ Type: 'MusicArtist' })).toBe(true);
-        expect(hasLanternDetails({ Type: 'Person' })).toBe(true);
-        expect(hasLanternDetails({ Type: 'BoxSet' })).toBe(false);
-        expect(hasLanternDetails({ Type: 'Person' })).toBe(true);
-        expect(hasLanternDetails({ Type: 'BoxSet' })).toBe(false);
+    it('covers everything but music genres and the like, which keep the existing page', () => {
+        const covered = [
+            'Movie', 'Episode', 'Series', 'Season', 'MusicAlbum', 'MusicArtist', 'Audio', 'Person', 'BoxSet', 'Playlist',
+            'Book', 'AudioBook', 'Photo', 'Program', 'TvChannel', 'Recording'
+        ] as const;
+        expect(covered.filter(Type => !hasLanternDetails({ Type }))).toEqual([]);
+        expect(hasLanternDetails({ Type: 'MusicGenre' })).toBe(false);
         expect(hasLanternDetails({})).toBe(false);
     });
 });

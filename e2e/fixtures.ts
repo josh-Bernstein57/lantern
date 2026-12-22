@@ -31,7 +31,6 @@ export const openLantern = async (context: BrowserContext, session: Session | nu
     await context.addInitScript(({ data, mode, url }) => {
         if (localStorage.getItem('e2e')) return;
         localStorage.setItem('e2e', '1');
-        localStorage.setItem('lanternInterface', 'true');
         localStorage.setItem('layout', mode);
         if (!data) return;
         localStorage.setItem('_deviceId2', data.deviceId);
@@ -61,6 +60,15 @@ export class Library {
         return Items.find((item: { IndexNumber: number }) => item.IndexNumber === episode);
     }
 
+    /** The next showing of a programme that starts at least so many hours from now. */
+    async airing(name: string, hours = 0) {
+        const { Items } = await this.call(`/LiveTv/Programs?userId=${this.session.userId}&hasAired=false&sortBy=StartDate`);
+        const after = Date.now() + hours * 60 * 60 * 1000;
+        const program = Items.find((candidate: { Name: string, StartDate: string }) => candidate.Name === name && Date.parse(candidate.StartDate) > after);
+        if (!program) throw new Error(`${name} isn't in the guide`);
+        return program;
+    }
+
     userData = async (id: string) => (await this.call(`/Items/${id}?userId=${this.session.userId}`)).UserData;
 
     setUserData = (id: string, body: object) =>
@@ -88,6 +96,11 @@ export class Library {
             if (Played || PlaybackPositionTicks || PlayCount || LastPlayedDate) {
                 await this.call(`/UserPlayedItems/${item.Id}?userId=${this.session.userId}`, { method: 'DELETE' });
             }
+        }
+        // Recordings planned by a test that didn't get to its end
+        for (const kind of [ 'SeriesTimers', 'Timers' ]) {
+            const timers = await this.call(`/LiveTv/${kind}`);
+            for (const { Id } of timers.Items) await this.call(`/LiveTv/${kind}/${Id}`, { method: 'DELETE' });
         }
         await this.setPreferences(current => Object.fromEntries(Object.entries(current).filter(([ name ]) => !name.startsWith('lantern'))));
     }

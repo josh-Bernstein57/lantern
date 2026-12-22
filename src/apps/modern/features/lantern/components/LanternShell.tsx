@@ -1,3 +1,4 @@
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
 import BookmarkRounded from '@mui/icons-material/BookmarkRounded';
 import GraphicEqRounded from '@mui/icons-material/GraphicEqRounded';
 import HomeRounded from '@mui/icons-material/HomeRounded';
@@ -58,6 +59,12 @@ const Logo: FC<{ iconOnly: boolean }> = ({ iconOnly }) => {
     );
 };
 
+/** The bottom bar has room for two libraries: films and shows if there are any, or the first ones. */
+const getMobileLibraries = (views: BaseItemDto[]) => {
+    const rank = ({ CollectionType: type }: BaseItemDto) => (type === 'movies' || type === 'tvshows' ? 0 : 1);
+    return views.filter(view => view.Id).sort((a, b) => rank(a) - rank(b)).slice(0, MOBILE_LIBRARY_TABS);
+};
+
 /**
  * The Lantern interface's navigation around every signed-in page: a top bar over the content on desktop, bottom
  * tabs on mobile and an icon rail on TV. Libraries come from the server; the current page's entry is marked.
@@ -95,7 +102,7 @@ const LanternShell: FC<PropsWithChildren> = ({ children }) => {
         return {
             // Desktop has a search button in the bar; TV has no bar, so Search goes in the rail
             items: layout === 'tv' ? [ home, ...nowPlaying, search, ...libraries, myList ] : [ home, ...libraries, myList ],
-            mobileItems: [ home, search, ...libraries.slice(0, MOBILE_LIBRARY_TABS), myList ],
+            mobileItems: [ home, search, ...getMobileLibraries(views).map(view => libraries.find(({ id }) => id === view.Id)!), myList ],
             secondaryItems: layout === 'tv' ? [ settings ] : []
         };
     }, [ isMusicPlaying, layout, views ]);

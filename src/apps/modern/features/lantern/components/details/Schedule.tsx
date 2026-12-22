@@ -65,11 +65,11 @@ const Schedule: FC<{ title: string; entries: ScheduleEntry[]; showChannel?: bool
 
     return (
         <Box component='section' aria-label={title} sx={{ px: PAGE_GUTTER[layout], py: '16px', maxWidth: 1000 }}>
-            <Typography variant={layout === 'mobile' ? 'h4' : 'h3'} component='h2' sx={{ fontWeight: 700, mb: '8px', px: '12px' }}>{title}</Typography>
+            <Typography variant={layout === 'mobile' ? 'h4' : 'h3'} component='h2' sx={{ fontWeight: 700, mb: '8px' }}>{title}</Typography>
             {days.slice(0, shown).map(({ day, entries: lines }) => (
                 <Box key={day.getTime()} sx={{ mb: '16px' }}>
-                    <Typography variant='h6' component='h3' sx={{ px: '12px', mt: '8px', color: 'text.secondary' }}>{formatDay(day)}</Typography>
-                    <Box component='ul' sx={{ listStyle: 'none', m: 0, p: 0 }}>
+                    <Typography variant='h6' component='h3' sx={{ mt: '8px', color: 'text.secondary' }}>{formatDay(day)}</Typography>
+                    <Box component='ul' sx={{ listStyle: 'none', m: 0, mx: '-12px', p: 0 }}>
                         {lines.map(entry => <Line key={entry.id} entry={entry} showChannel={showChannel} />)}
                     </Box>
                 </Box>

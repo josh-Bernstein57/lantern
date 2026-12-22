@@ -283,7 +283,7 @@ const LanternGuide: FC = () => {
     return (
         <Box className='focuscontainer-y' sx={{ pb: '16px' }}>
             <PillTabs label={globalize.translate('Guide')} tabs={dayTabs} selectedId={String(day.getTime())} onSelect={onDay} />
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', px: gutter, mb: '4px' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', px: gutter, mb: '4px', '&& > * + *': { ml: '8px' } }}>
                 <TrackPicker label={globalize.translate('LanternShow')} options={kinds} value={kind} onChange={onKind} />
                 <TrackPicker label={globalize.translate('Channels')} options={orders} value={orderId} onChange={onOrder} />
             </Box>

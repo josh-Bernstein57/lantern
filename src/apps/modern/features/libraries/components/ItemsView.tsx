@@ -161,7 +161,7 @@ const ItemsView: FC = () => {
         viewType
     ]);
 
-    // The Lantern interface (beta) shows grids with its own virtualised cards; list view stays as it is
+    // The Lantern interface shows grids with its own virtualised cards; list view stays as it is
     const hasSortName = !libraryViewSettings.SortBy.includes(ItemSortBy.Random);
     const hasAlphabetPicker = Boolean(isAlphabetPickerSupported && isAlphabetPickerEnabled && hasSortName);
     const isLanternGrid = layoutManager.lantern && libraryViewSettings.ViewMode !== ViewMode.ListView;

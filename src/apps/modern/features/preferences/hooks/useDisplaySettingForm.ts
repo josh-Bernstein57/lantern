@@ -40,17 +40,10 @@ export function useDisplaySettingForm() {
 
     const submitChanges = useCallback(async () => {
         if (formValues) {
-            // The router picks the app at startup, so switching the Lantern interface needs a reload. It's stored on
-            // this device, so reload even if the server rejects part of the save.
-            const lanternChanged = displaySettings?.lanternInterface !== formValues.lanternInterface;
-            try {
-                await saveDisplaySettings(formValues);
-                toast(globalize.translate('SettingsSaved'));
-            } finally {
-                if (lanternChanged) window.location.reload();
-            }
+            await saveDisplaySettings(formValues);
+            toast(globalize.translate('SettingsSaved'));
         }
-    }, [displaySettings, formValues, saveDisplaySettings]);
+    }, [formValues, saveDisplaySettings]);
 
     return {
         loading,

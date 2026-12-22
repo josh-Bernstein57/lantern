@@ -9,7 +9,6 @@ import layoutManager from 'components/layoutManager';
 import { AppFeature } from 'constants/appFeature';
 import { useApi } from 'hooks/useApi';
 import themeManager from 'scripts/themeManager';
-import appSettings from 'scripts/settings/appSettings';
 import { currentSettings, UserSettings } from 'scripts/settings/userSettings';
 
 import type { DisplaySettingsValues } from '../types/displaySettingsValues';
@@ -100,7 +99,6 @@ async function loadDisplaySettings({
         episodeImagesInNextUp: Boolean(settings.useEpisodeImagesInNextUpAndResume()),
         joinWatchRows: settings.get(JOIN_WATCH_ROWS) !== 'false',
         language: settings.language() || 'auto',
-        lanternInterface: appSettings.lanternInterface(),
         layout: layoutManager.getSavedLayout() || 'auto',
         libraryPageSize: settings.libraryPageSize(),
         maxDaysForNextUp: settings.maxDaysForNextUp(),
@@ -133,7 +131,6 @@ async function saveDisplaySettings({
 }: SaveDisplaySettingsParams) {
     // Stored on this device, like the layout, so it's kept even if the server calls below fail.
     // It applies after a reload (see useDisplaySettingForm).
-    appSettings.lanternInterface(newDisplaySettings.lanternInterface);
 
     const user = (await getUserApi(api).getUserById({ userId })).data;
 

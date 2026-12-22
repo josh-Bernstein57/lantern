@@ -21,6 +21,12 @@ vi.mock('hooks/useItem', () => ({
 }));
 vi.mock('components/viewManager/ViewManagerPage', () => ({ default: () => <p>existing page</p> }));
 vi.mock('components/Page', () => ({ default: () => <p>loading</p> }));
+vi.mock('./BookDetails', () => ({ default: () => <p>BookDetails</p> }));
+vi.mock('./CollectionDetails', () => ({ default: () => <p>CollectionDetails</p> }));
+vi.mock('./PhotoDetails', () => ({ default: () => <p>PhotoDetails</p> }));
+vi.mock('./PlaylistDetails', () => ({ default: () => <p>PlaylistDetails</p> }));
+vi.mock('./SeriesTimerDetails', () => ({ default: () => <p>SeriesTimerDetails</p> }));
+vi.mock('./LiveTvDetails', () => ({ ['ChannelDetails']: () => <p>ChannelDetails</p>, ['ProgramDetails']: () => <p>ProgramDetails</p> }));
 vi.mock('./PersonDetails', () => ({
     default: ({ item }: { item: { Name: string } }) => <p>lantern person page: {item.Name}</p>
 }));
@@ -80,8 +86,22 @@ describe('details route', () => {
         expect(screen.getByText('lantern person page: Someone')).toBeInTheDocument();
     });
 
+    it.each([
+        [ 'BoxSet', 'CollectionDetails' ], [ 'Playlist', 'PlaylistDetails' ], [ 'Book', 'BookDetails' ], [ 'Photo', 'PhotoDetails' ],
+        [ 'Program', 'ProgramDetails' ], [ 'TvChannel', 'ChannelDetails' ]
+    ])('has a page for a %s', (Type, page) => {
+        state.query.data = { Id: '6', Name: 'Something', Type };
+        open('?id=6');
+        expect(screen.getByText(page)).toBeInTheDocument();
+    });
+
+    it('opens a series recording by its own address', () => {
+        open('?seriesTimerId=7');
+        expect(screen.getByText('SeriesTimerDetails')).toBeInTheDocument();
+    });
+
     it('keeps the existing page for kinds Lantern has no page for yet', () => {
-        state.query.data = { Id: '5', Name: 'A collection', Type: 'BoxSet' };
+        state.query.data = { Id: '5', Name: 'A genre', Type: 'MusicGenre' };
         open('?id=5');
         expect(screen.getByText('existing page')).toBeInTheDocument();
     });

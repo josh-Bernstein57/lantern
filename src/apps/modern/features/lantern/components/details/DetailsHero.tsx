@@ -31,8 +31,8 @@ const TICKS_PER_MS = 10000;
 
 /** "2019 · 12 · 2h 4m · ★ 7.8 · 93% · Ends at 22:41": years, age rating, length, ratings and when it would end. */
 export function getDetailsFacts(item: BaseItemDto, now = Date.now()) {
-    // A show's run time is a typical episode's: not worth saying, and nothing to end
-    const runTime = item.IsFolder ? 0 : item.RunTimeTicks ?? 0;
+    // A show's run time is a typical episode's: not worth saying, and nothing to end. A book's is made up
+    const runTime = item.IsFolder || item.Type === 'Book' ? 0 : item.RunTimeTicks ?? 0;
     const position = isResumable(item) ? item.UserData?.PlaybackPositionTicks ?? 0 : 0;
     // A programme ends when it ends, whenever it's joined
     const remaining = item.Type === 'Program' ? 0 : runTime - position;

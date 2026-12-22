@@ -26,7 +26,8 @@ export const shapeFromArtwork = (items: BaseItemDto[]): CardShape => {
         .map(item => item.PrimaryImageAspectRatio)
         .filter((ratio): ratio is number => typeof ratio === 'number' && ratio > 0)
         .sort((a, b) => a - b);
-    if (!ratios.length) return 'portrait';
+    // Programmes have wide stills, when they have a picture at all
+    if (!ratios.length) return items[0]?.Type === 'Program' ? 'landscape' : 'portrait';
     const median = ratios[Math.floor(ratios.length / 2)];
     if (median >= SQUARE_RANGE[1]) return 'landscape';
     if (median >= SQUARE_RANGE[0]) return 'square';

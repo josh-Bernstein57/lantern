@@ -1,6 +1,7 @@
 import React, { type FC } from 'react';
 
 import LanternGuide from 'apps/modern/features/lantern/components/liveTv/LanternGuide';
+import TvFirstFocus from 'apps/modern/features/lantern/components/TvFirstFocus';
 import layoutManager from 'components/layoutManager';
 import type { ParentId } from 'types/library';
 import { LibraryTab } from 'types/libraryTab';
@@ -18,7 +19,7 @@ interface PageTabContentProps {
     currentTab: LibraryTabContent;
 }
 
-const PageTabContent: FC<PageTabContentProps> = ({ parentId, currentTab }) => {
+const TabContent: FC<PageTabContentProps> = ({ parentId, currentTab }) => {
     if (currentTab.viewType === LibraryTab.Suggestions) {
         return (
             <SuggestionsSectionView
@@ -68,6 +69,15 @@ const PageTabContent: FC<PageTabContentProps> = ({ parentId, currentTab }) => {
 
     return (
         <ItemsView />
+    );
+};
+
+const PageTabContent: FC<PageTabContentProps> = props => {
+    if (!layoutManager.lantern) return <TabContent {...props} />;
+    return (
+        <TvFirstFocus pageKey={`${props.parentId ?? ''}-${props.currentTab.viewType}`}>
+            <TabContent {...props} />
+        </TvFirstFocus>
     );
 };
 

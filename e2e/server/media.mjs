@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const VERSION = '2';
+const VERSION = '3';
 
 const ffmpeg = args => execFileSync('ffmpeg', [ '-v', 'error', '-y', ...args ], { stdio: [ 'ignore', 'inherit', 'inherit' ] });
 
@@ -118,6 +118,79 @@ const album = (root, { artist, title, year, tracks, colours }) => {
     });
 };
 
+const container = '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+    + '<rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
+
+const page = (title, text) => `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${title}</title></head>`
+    + `<body><h1>${title}</h1><p>${text}</p></body></html>`;
+
+const book = (root, { author, title, year, plot, chapters, colours }) => {
+    const folder = join(root, 'books', author, title);
+    const work = join(folder, 'work');
+    write(join(work, 'mimetype'), 'application/epub+zip');
+    write(join(work, 'META-INF/container.xml'), container);
+    chapters.forEach((name, i) => {
+        write(join(work, `chapter${i}.xhtml`), page(name, `${title}, ${name}. `.repeat(80)));
+    });
+    const points = chapters.map((name, i) => `<navPoint id="n${i}" playOrder="${i + 1}"><navLabel><text>${name}</text></navLabel><content src="chapter${i}.xhtml"/></navPoint>`);
+    const parts = chapters.map((_, i) => `<item id="c${i}" href="chapter${i}.xhtml" media-type="application/xhtml+xml"/>`);
+    const spine = chapters.map((_, i) => `<itemref idref="c${i}"/>`);
+    write(join(work, 'toc.ncx'), '<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head/>'
+        + `<docTitle><text>${title}</text></docTitle><navMap>${points.join('')}</navMap></ncx>`);
+    write(join(work, 'content.opf'), '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id">'
+        + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">'
+        + `<dc:identifier id="id">${title}</dc:identifier><dc:title>${title}</dc:title><dc:language>en</dc:language>`
+        + `<dc:creator opf:role="aut">${author}</dc:creator><dc:date>${year}-03-01</dc:date><dc:description>${plot}</dc:description></metadata>`
+        + `<manifest><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>${parts.join('')}</manifest>`
+        + `<spine toc="ncx">${spine.join('')}</spine></package>`);
+    // The type goes first and uncompressed, as readers expect
+    const file = join('..', `${title}.epub`);
+    execFileSync('zip', [ '-q', '-X', '-0', file, 'mimetype' ], { cwd: work });
+    execFileSync('zip', [ '-q', '-X', '-r', file, '.', '-x', 'mimetype' ], { cwd: work });
+    rmSync(work, { recursive: true });
+    image(join(folder, 'cover.jpg'), '400x600', ...colours);
+};
+
+const CHANNELS = [ 'Harbour One', 'Harbour Two', 'Harbour News' ];
+const HOUR = 60 * 60 * 1000;
+
+const xmltvTime = time => new Date(time).toISOString().replace(/[-:T]/g, '').slice(0, 14) + ' +0000';
+
+/** What's on: the same programmes around the clock, from this morning on, so there's always something on now. */
+const PROGRAMMES = [
+    { title: 'Harbour Report', hours: 0.5, category: 'news' },
+    { title: 'Tide Tables', hours: 1, category: 'series', episode: true },
+    { title: 'The Long Pier', hours: 1.5, category: 'movie' },
+    { title: 'Regatta', hours: 1, category: 'sports' }
+];
+
+/** Writes the guide for the two days around now. The server reads it again at every start. */
+export function makeGuide(root) {
+    const from = Math.floor(Date.now() / HOUR) * HOUR - 6 * HOUR;
+    let entries = '';
+    CHANNELS.forEach((_, channel) => {
+        let time = from;
+        let i = channel;
+        while (time < from + 54 * HOUR) {
+            const { title, hours, category, episode } = PROGRAMMES[i % PROGRAMMES.length];
+            const end = time + hours * HOUR;
+            entries += `<programme start="${xmltvTime(time)}" stop="${xmltvTime(end)}" channel="c${channel + 1}"><title>${title}</title>`
+                + (episode ? `<sub-title>Tide ${i + 1}</sub-title>` : '') + `<desc>${title}, made for tests.</desc><category>${category}</category>`
+                + (episode ? `<episode-num system="onscreen">S01E${i + 1}</episode-num>` : '') + '</programme>';
+            time = end;
+            i++;
+        }
+    });
+    const channels = CHANNELS.map((name, i) => `<channel id="c${i + 1}"><display-name>${name}</display-name></channel>`).join('');
+    write(join(root, 'livetv/guide.xml'), `<?xml version="1.0" encoding="utf-8"?><tv>${channels}${entries}</tv>`);
+}
+
+/** The channels, all showing the same clip. The server only takes channels from the web, so `url` is one it serves, with a number to tell them apart. */
+export function makeChannels(root, url) {
+    write(join(root, 'livetv/channels.m3u'), '#EXTM3U\n' + CHANNELS.map((name, i) =>
+        `#EXTINF:-1 tvg-id="c${i + 1}" tvg-chno="${i + 1}",${name}\n${url}&channel=${i + 1}\n`).join(''));
+}
+
 /** Makes the library in `root`, or leaves it alone if this version is already there. */
 export function makeMedia(root) {
     const stamp = join(root, `.version-${VERSION}`);
@@ -141,6 +214,15 @@ export function makeMedia(root) {
         { name: 'Slack', lyrics: { synced: false, text: 'Plain first line\nPlain second line\n' } },
         { name: 'Flood' }
     ] });
+
+    book(root, { author: 'Cora Finch', title: 'The Salt Road', year: 2015, plot: 'A walk along the coast.',
+        chapters: [ 'Setting out', 'The marsh', 'Home' ], colours: [ '0x502030', '0xe0b0a0' ] });
+    book(root, { author: 'Cora Finch', title: 'Low Lanterns', year: 2017, plot: 'Letters from a lighthouse.',
+        chapters: [ 'First letter', 'Last letter' ], colours: [ '0x203050', '0xa0b0e0' ] });
+
+    [ [ 'Pier', '0x204060', '0xf0c080' ], [ 'Gulls', '0x406080', '0xf0f0f0' ], [ 'Dusk', '0x301040', '0xf08040' ] ].forEach(([ name, ...colours ]) => {
+        image(join(root, 'photos', 'Summer', `${name}.jpg`), '1600x1000', ...colours);
+    });
 
     writeFileSync(stamp, '');
 }

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({ play: vi.fn(() => Promise.resolve()), menu: vi
 
 vi.mock('lib/globalize', () => ({ default: { translate: (key: string, value?: unknown) => (value === undefined ? key : `${key} ${value}`) } }));
 vi.mock('hooks/useApi', () => ({ useApi: () => ({ user: { Id: 'u' } }) }));
+vi.mock('components/router/appRouter', () => ({ appRouter: { getRouteUrl: () => '#/album' } }));
 vi.mock('components/itemContextMenu', () => ({ default: { show: mocks.menu } }));
 vi.mock('components/playback/playbackmanager', () => ({ playbackManager: { play: mocks.play } }));
 vi.mock('scripts/datetime', () => ({ getDisplayRunningTime: () => '3:05' }));

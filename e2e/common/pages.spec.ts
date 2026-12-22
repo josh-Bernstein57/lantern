@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import { expect, test } from '../fixtures';
+import { expect, type Library, test } from '../fixtures';
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
@@ -11,7 +11,7 @@ interface Violation {
     nodes: { target: string[], failureSummary: string }[]
 }
 
-const PAGES: { name: string, path: (id: (name: string, type?: string) => Promise<string>) => Promise<string> | string }[] = [
+const PAGES: { name: string, path: (id: (name: string, type?: string) => Promise<string>, library: Library) => Promise<string> | string }[] = [
     { name: 'home', path: () => '#/home' },
     { name: 'my-list', path: () => '#/home?tab=1' },
     { name: 'favorites', path: () => '#/home?tab=1&view=favorites' },
@@ -23,6 +23,17 @@ const PAGES: { name: string, path: (id: (name: string, type?: string) => Promise
     { name: 'film', path: async id => `#/details?id=${await id('Harbour Lights')}` },
     { name: 'show', path: async id => `#/details?id=${await id('Lighthouse Keepers', 'Series')}` },
     { name: 'album', path: async id => `#/details?id=${await id('Low Water', 'MusicAlbum')}` },
+    { name: 'song', path: async id => `#/details?id=${await id('Ebb', 'Audio')}` },
+    { name: 'collection', path: async id => `#/details?id=${await id('Lighthouses', 'BoxSet')}` },
+    { name: 'playlist', path: async id => `#/details?id=${await id('Evening tunes', 'Playlist')}` },
+    { name: 'book', path: async id => `#/details?id=${await id('The Salt Road', 'Book')}` },
+    { name: 'photo', path: async id => `#/details?id=${await id('Pier', 'Photo')}` },
+    { name: 'photo-album', path: async id => `#/details?id=${await id('Summer', 'PhotoAlbum')}` },
+    { name: 'tag', path: () => '#/list?type=tag&tag=lighthouse' },
+    { name: 'live-tv', path: () => '#/livetv?collectionType=livetv' },
+    { name: 'guide', path: () => '#/livetv?collectionType=livetv&tab=1' },
+    { name: 'channel', path: async id => `#/details?id=${await id('Harbour One', 'TvChannel')}` },
+    { name: 'programme', path: (_, library) => library.airing('Tide Tables').then(({ Id }) => `#/details?id=${Id}`) },
     { name: 'settings', path: () => '#/mypreferencesmenu' },
     { name: 'settings-display', path: () => '#/mypreferencesdisplay' },
     { name: 'settings-home', path: () => '#/mypreferenceshome' },
@@ -38,7 +49,7 @@ for (const { name, path } of PAGES) {
         if (name === 'history') {
             await library.setUserData((await library.find('Harbour Lights')).Id, { Played: true, LastPlayedDate: new Date().toISOString() });
         }
-        await page.goto(`/web/${await path(async (item, type) => (await library.find(item, type)).Id)}`);
+        await page.goto(`/web/${await path(async (item, type) => (await library.find(item, type)).Id, library)}`);
         await expect(page.getByRole('main').or(page.locator('[role=main]')).first()).toBeVisible();
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1000);

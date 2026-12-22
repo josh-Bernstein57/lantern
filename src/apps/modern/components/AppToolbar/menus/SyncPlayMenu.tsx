@@ -1,6 +1,7 @@
 import { SyncPlayUserAccessType } from '@jellyfin/sdk/lib/generated-client/models/sync-play-user-access-type';
 import type { ApiClient } from 'jellyfin-apiclient';
 import GroupAdd from '@mui/icons-material/GroupAdd';
+import LinkIcon from '@mui/icons-material/Link';
 import PersonAdd from '@mui/icons-material/PersonAdd';
 import PersonOff from '@mui/icons-material/PersonOff';
 import PersonRemove from '@mui/icons-material/PersonRemove';
@@ -22,9 +23,12 @@ import { useJoinSyncPlayGroup } from 'apps/modern/features/syncPlay/hooks/api/us
 import { useLeaveSyncPlayGroup } from 'apps/modern/features/syncPlay/hooks/api/useLeaveSyncPlayGroup';
 import { useSyncPlayGroups } from 'apps/modern/features/syncPlay/hooks/api/useSyncPlayGroups';
 import { useSyncPlay } from 'apps/modern/features/syncPlay/hooks/useSyncPlay';
+import alert from 'components/alert';
+import toast from 'components/toast/toast';
 import { useApi } from 'hooks/useApi';
 import globalize from 'lib/globalize';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
+import { copy } from 'scripts/clipboard';
 
 export const ID = 'app-sync-play-menu';
 
@@ -102,6 +106,15 @@ const SyncPlayMenu: FC<SyncPlayMenuProps> = ({
         onMenuClose();
     }, [ serverId, currentGroup, onMenuClose, syncPlay ]);
 
+    const onCopyLinkClick = useCallback(() => {
+        const link = `${window.location.href.split('#')[0]}#/party?id=${currentGroup?.GroupId ?? ''}`;
+        copy(link)
+            .then(() => toast(globalize.translate('LanternPartyLinkCopied')))
+            // Copying isn't allowed everywhere: show it to copy by hand
+            .catch(() => alert({ title: globalize.translate('LanternPartyLink'), text: link }));
+        onMenuClose();
+    }, [ currentGroup, onMenuClose ]);
+
     const onStartGroupPlaybackClick = useCallback(() => {
         if (apiClient) {
             syncPlay?.Manager.resumeGroupPlayback(apiClient);
@@ -155,6 +168,12 @@ const SyncPlayMenu: FC<SyncPlayMenuProps> = ({
                 <ListItemText
                     primary={globalize.translate('Settings')}
                 />
+            </MenuItem>,
+            <MenuItem key='sync-play-link' onClick={onCopyLinkClick}>
+                <ListItemIcon>
+                    <LinkIcon />
+                </ListItemIcon>
+                <ListItemText primary={globalize.translate('LanternPartyLink')} />
             </MenuItem>
         );
     } else if (!groups?.length && user?.Policy?.SyncPlayAccess !== SyncPlayUserAccessType.CreateAndJoinGroups) {

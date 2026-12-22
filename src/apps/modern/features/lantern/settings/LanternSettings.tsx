@@ -10,6 +10,7 @@ import EditRounded from '@mui/icons-material/EditRounded';
 import HomeRounded from '@mui/icons-material/HomeRounded';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import PaletteRounded from '@mui/icons-material/PaletteRounded';
+import PeopleAltRounded from '@mui/icons-material/PeopleAltRounded';
 import PhonelinkLockRounded from '@mui/icons-material/PhonelinkLockRounded';
 import PlayCircleRounded from '@mui/icons-material/PlayCircleRounded';
 import SportsEsportsRounded from '@mui/icons-material/SportsEsportsRounded';
@@ -45,8 +46,10 @@ import { TV } from 'themes/lantern/tokens';
 import Dashboard from 'utils/dashboard';
 
 import { PAGE_GUTTER } from '../components/Billboard';
+import { forgetProfile, switchProfile } from '../session/profiles';
 import ControlsSection from './ControlsSection';
 import ExistingForm from './ExistingForm';
+import PinSection from './PinSection';
 import { canManageDownloads, getSectionHref, getSections, getSectionTitleKey, hasClientSettings, type SectionId } from './sections';
 
 const ICONS: Record<SectionId, ReactNode> = {
@@ -88,23 +91,40 @@ const NavList: FC<{ label: string; entries: NavEntry[]; isTv: boolean; hasChevro
 );
 
 /** Things to do rather than to set: this app's own settings, the server's, signing out. */
-function getActions(isOwn: boolean, isAdministrator: boolean, isTv: boolean): NavEntry[] {
+function getActions(user: UserDto, isOwn: boolean, isTv: boolean): NavEntry[] {
     const translate = globalize.translate;
+    const isAdministrator = user.Policy?.IsAdministrator === true;
     const actions: (NavEntry | false)[] = [
         canManageDownloads() && { key: 'downloads', icon: <DownloadRounded />, label: translate('DownloadManager'), onClick: () => shell.openDownloadManager() },
         hasClientSettings() && { key: 'client', icon: <DevicesOtherRounded />, label: translate('ClientSettings'), onClick: () => shell.openClientSettings() },
         isOwn && isAdministrator && !isTv && { key: 'server', icon: <DnsRounded />, label: translate('ManageServer'), href: '#/dashboard' },
         isOwn && isAdministrator && !isTv && { key: 'metadata', icon: <EditRounded />, label: translate('ManageMetadata'), href: '#/metadata' },
         isOwn && appHost.supports(AppFeature.MultiServer) && { key: 'servers', icon: <SwapHorizRounded />, label: translate('SelectServer'), onClick: () => Dashboard.selectServer() },
-        isOwn && { key: 'signout', icon: <LogoutRounded />, label: translate('ButtonSignOut'), onClick: () => Dashboard.logout() },
+        isOwn && {
+            key: 'switch',
+            icon: <PeopleAltRounded />,
+            label: translate('LanternSwitchProfile'),
+            onClick: () => {
+                void switchProfile(user.ServerId!);
+            }
+        },
+        isOwn && {
+            key: 'signout',
+            icon: <LogoutRounded />,
+            label: translate('ButtonSignOut'),
+            onClick: () => {
+                forgetProfile(user.ServerId!, user.Id!);
+                Dashboard.logout();
+            }
+        },
         isOwn && appHost.supports(AppFeature.ExitMenu) && { key: 'exit', icon: <CloseRounded />, label: translate('ButtonExitApp'), onClick: () => appHost.exit() }
     ];
     return actions.filter(action => action !== false);
 }
 
-const Section: FC<{ id: SectionId; userId: string }> = ({ id, userId }) => {
+const Section: FC<{ id: SectionId; userId: string; isOwn: boolean }> = ({ id, userId, isOwn }) => {
     switch (id) {
-        case 'profile': return <UserProfile />;
+        case 'profile': return <><UserProfile />{isOwn && <PinSection />}</>;
         case 'quickconnect': return <QuickConnectPage />;
         case 'display': return <DisplaySettingsForm isAutoSaved />;
         case 'controls': return <ControlsSection />;
@@ -155,7 +175,7 @@ const SettingsNav: FC<SettingsNavProps> = ({ user, isOwn, shown }) => {
         href: getSectionHref(info, user.Id),
         isSelected: info.id === shown
     }));
-    const actions = getActions(isOwn, user.Policy?.IsAdministrator === true, isTv);
+    const actions = getActions(user, isOwn, isTv);
 
     return (
         <Box
@@ -206,7 +226,7 @@ const LanternSettings: FC<{ section?: SectionId }> = ({ section }) => {
                         )}
                         <Typography component='h1' sx={headingSx(isTv)}>{globalize.translate(getSectionTitleKey(section))}</Typography>
                     </Box>
-                    <Section id={section} userId={userId} />
+                    <Section id={section} userId={userId} isOwn={userId === currentUser?.Id} />
                 </Box>
             ) : (
                 <Page id='myPreferencesMenuPage' title={globalize.translate('Settings')} />

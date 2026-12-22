@@ -45,7 +45,7 @@ const LegacySearch: FC = () => {
     );
 };
 
-/** The Lantern interface (beta) has its own search page. */
+/** The Lantern interface has its own search page. */
 const Search: FC = () => (layoutManager.lantern ? <LanternSearch /> : <LegacySearch />);
 
 export default Search;

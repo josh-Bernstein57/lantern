@@ -33,20 +33,6 @@ class AppSettings {
     }
 
     /**
-     * Get or set whether this device uses the Lantern interface (beta): the new shell and Home on desktop, mobile
-     * and TV. Read once at startup, so a change applies after the app reloads.
-     * @param {boolean} [val] - Flag to enable the Lantern interface, or undefined to read it.
-     * @return {boolean} Lantern interface state.
-     */
-    lanternInterface(val) {
-        if (val !== undefined) {
-            return this.set('lanternInterface', val.toString());
-        }
-
-        return toBoolean(this.get('lanternInterface'), false);
-    }
-
-    /**
      * Get or set 'Enable smooth scroll' state.
      * @param {boolean|undefined} val - Flag to enable 'Enable smooth scroll' or undefined.
      * @return {boolean} 'Enable smooth scroll' state.

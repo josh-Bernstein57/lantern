@@ -16,13 +16,14 @@ import AppToolbar from './components/AppToolbar';
 import AppDrawer, { isDrawerPath } from './components/drawers/AppDrawer';
 import LanternShell from './features/lantern/components/LanternShell';
 import LibraryToolbar from './features/libraries/components/LibraryToolbar';
+import ProfileGate from './features/lantern/session/ProfileGate';
 import { usePageFade } from './features/lantern/hooks/usePageFade';
 import { LibraryProvider } from './features/libraries/hooks/useLibrary';
 import { isLibraryPath } from './features/libraries/utils/path';
 
 import './AppOverrides.scss';
 
-/** The Lantern interface (beta): the Lantern shell around signed-in pages; sign-in and the player stay bare. */
+/** The Lantern interface: the Lantern shell around signed-in pages; sign-in and the player stay bare. */
 const LanternLayout = () => {
     const { user } = useApi();
     const location = useLocation();
@@ -34,16 +35,21 @@ const LanternLayout = () => {
         </AppBody>
     );
 
+    // The player too waits for a profile's PIN; the pages before sign-in don't
+    const barePage = user && !PUBLIC_PATHS.includes(location.pathname) ? <ProfileGate>{page}</ProfileGate> : page;
+
     return (
         <LibraryProvider>
-            {isBare ? page : (
-                <LanternShell>
-                    {isLibraryPath(location.pathname) && <LibraryToolbar />}
-                    {/* Pages are absolutely positioned (viewContainer), so anchor them below the toolbar */}
-                    <Box ref={pageRef} sx={{ position: 'relative', flexGrow: 1 }}>
-                        {page}
-                    </Box>
-                </LanternShell>
+            {isBare ? barePage : (
+                <ProfileGate>
+                    <LanternShell>
+                        {isLibraryPath(location.pathname) && <LibraryToolbar />}
+                        {/* Pages are absolutely positioned (viewContainer), so anchor them below the toolbar */}
+                        <Box ref={pageRef} sx={{ position: 'relative', flexGrow: 1 }}>
+                            {page}
+                        </Box>
+                    </LanternShell>
+                </ProfileGate>
             )}
             <ThemeCss />
             <CustomCss />

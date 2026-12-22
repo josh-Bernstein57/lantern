@@ -23,6 +23,9 @@ export interface GuideSizes {
 /** Marks a cell for the arrow keys: its row, and its place in it (-1 is the channel). */
 export const cellId = (row: number, cell: number) => `${row}:${cell}`;
 
+/** Narrower columns than this only have room for the channel's logo or name. */
+const NUMBER_FROM = 150;
+
 const ChannelCell: FC<{ channel: BaseItemDto; row: number; width: number; isTabStop: boolean }> = ({ channel, row, width, isTabStop }) => {
     const { api } = useApi();
     const logo = getCardImage(api, channel, 'square', 160);
@@ -49,10 +52,10 @@ const ChannelCell: FC<{ channel: BaseItemDto; row: number; width: number; isTabS
                 '&.Mui-focusVisible': { outlineOffset: '-3px' }
             }}
         >
-            <Box component='span' sx={{ color: 'text.secondary', fontSize: '0.8em', width: '2.2em', flexShrink: 0, textAlign: 'left' }}>{channel.Number}</Box>
+            {width > NUMBER_FROM && <Box component='span' sx={{ color: 'text.secondary', fontSize: '0.8em', width: '2.2em', flexShrink: 0, textAlign: 'left' }}>{channel.Number}</Box>}
             {logo ?
-                <Box component='img' src={logo.url} alt='' loading='lazy' sx={{ maxWidth: `${width - 70}px`, maxHeight: '70%', objectFit: 'contain' }} /> :
-                <Box component='span' sx={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{channel.Name}</Box>}
+                <Box component='img' src={logo.url} alt='' loading='lazy' sx={{ maxWidth: `${width - (width > NUMBER_FROM ? 70 : 24)}px`, maxHeight: '70%', objectFit: 'contain' }} /> :
+                <Box component='span' sx={{ fontWeight: 700, overflow: 'hidden', maxHeight: '2.6em', lineHeight: 1.3, textAlign: 'left' }}>{channel.Name}</Box>}
         </ButtonBase>
     );
 };

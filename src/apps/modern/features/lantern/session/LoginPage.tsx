@@ -28,13 +28,15 @@ import { ServerConnections } from 'lib/jellyfin-apiclient';
 import appSettings from 'scripts/settings/appSettings';
 import Dashboard from 'utils/dashboard';
 
+import PinEntry from './PinEntry';
+import { forgetProfile, getSavedProfiles, mergeProfiles, type OpenedProfile, openProfile, type SavedProfile } from './profiles';
 import SessionCard, { focusSx } from './SessionCard';
 import { finishSignIn, getSignInError, getTargetUrl, SIGN_IN_ERROR_KEYS, signInByName, startQuickConnect } from './signIn';
 
 const domPurify = createDOMPurify();
 
-/** What the card shows: the people to pick from, a password for one of them, a name and password, or a Quick Connect code. */
-type Mode = 'users' | 'password' | 'manual' | 'quick';
+/** What the card shows: the people to pick from, a PIN or a password for one of them, a name and password, or a Quick Connect code. */
+type Mode = 'users' | 'pin' | 'password' | 'manual' | 'quick';
 
 /** A person to sign in as: their picture large and round, their name under it. */
 const UserTile: FC<{ user: UserDto; imageUrl?: string; size: number; isTv: boolean; onClick?: () => void; tileRef?: React.Ref<HTMLButtonElement> }> = ({
@@ -242,7 +244,7 @@ function useSignIn(serverId: string | undefined, targetUrl: string, onFailed: ()
         setError(undefined);
         try {
             const result = await signInByName(serverId, username, password);
-            await finishSignIn(result, targetUrl);
+            await finishSignIn(result, targetUrl, password !== '');
         } catch (err) {
             console.error('[Lantern sign-in] failed', err);
             onFailed();
@@ -265,7 +267,7 @@ function useQuickConnectCode(isActive: boolean, serverId: string | undefined, ta
         return startQuickConnect(serverId, {
             onCode: setCode,
             onSignedIn: result => {
-                void finishSignIn(result, targetUrl);
+                void finishSignIn(result, targetUrl, true);
             },
             onFail: messageKey => onFailRef.current(messageKey)
         });
@@ -292,7 +294,8 @@ function getShownMode(mode: Mode, isNobodyListed: boolean): Mode {
     return mode === 'users' && isNobodyListed ? 'manual' : mode;
 }
 
-function getHeading(mode: Mode) {
+function getHeading(mode: Mode, user?: UserDto) {
+    if (mode === 'pin') return globalize.translate('LanternPinFor', user?.Name ?? '');
     if (mode === 'quick') return globalize.translate('QuickConnect');
     return globalize.translate(mode === 'users' ? 'LanternWhoIsWatching' : 'HeaderPleaseSignIn');
 }
@@ -320,7 +323,10 @@ const LoginPage: FC = () => {
     const { error, setError, isBusy, signIn } = useSignIn(serverId, targetUrl, () => setPassword(''));
     const firstTileRef = useRef<HTMLButtonElement>(null);
 
-    const hasUsers = (users.data?.length ?? 0) > 0;
+    const profiles = useMemo(() => getSavedProfiles(api && serverId), [ api, serverId ]);
+    const people = useMemo(() => mergeProfiles(users.data ?? [], profiles), [ profiles, users.data ]);
+    const [ opened, setOpened ] = useState<OpenedProfile>();
+    const hasUsers = people.length > 0;
     const shownMode = getShownMode(mode, users.isSuccess && !hasUsers);
 
     useEffect(() => {
@@ -338,10 +344,30 @@ const LoginPage: FC = () => {
         setMode(next);
     };
 
-    const onPickUser = (picked: UserDto) => {
+    /** Opens a profile that stayed signed in here. False when its session has ended: then it's the password again. */
+    const openSaved = async (profile: SavedProfile) => {
+        try {
+            const next = await openProfile(serverId!, profile);
+            if (next.pin) {
+                setOpened(next);
+                goTo('pin');
+            } else {
+                await finishSignIn(next.result, targetUrl, true);
+            }
+            return true;
+        } catch (err) {
+            console.warn('[Lantern sign-in] a saved profile needs its password again', err);
+            if (getSignInError(err) === 'invalid') forgetProfile(serverId!, profile.id);
+            return false;
+        }
+    };
+
+    const onPickUser = async (picked: UserDto) => {
         setUser(picked);
+        const saved = profiles.find(({ id }) => id === picked.Id);
+        if (saved && await openSaved(saved)) return;
         // eslint-disable-next-line @typescript-eslint/no-deprecated -- what the existing page goes by for public users
-        if (picked.HasPassword) goTo('password');
+        if (picked.HasPassword !== false) goTo('password');
         else void signIn(picked.Name ?? '', '');
     };
 
@@ -359,19 +385,37 @@ const LoginPage: FC = () => {
     if (shownMode === 'users') {
         body = (
             <UsersView
-                users={users.data ?? []}
+                users={people}
                 tileSize={tileSize}
                 imageUrl={imageUrl}
                 isTv={isTv}
                 isQuickConnectEnabled={isQuickConnectEnabled}
                 firstTileRef={firstTileRef}
-                onPick={onPickUser}
+                onPick={picked => {
+                    void onPickUser(picked);
+                }}
                 onQuickConnect={() => goTo('quick')}
                 onManual={() => {
                     setName('');
                     goTo('manual');
                 }}
             />
+        );
+    } else if (shownMode === 'pin' && opened?.pin) {
+        body = (
+            <>
+                <PinEntry
+                    userId={opened.result.User!.Id!}
+                    stored={opened.pin}
+                    onRight={() => {
+                        void finishSignIn(opened.result, targetUrl, true);
+                    }}
+                />
+                <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+                    <Button color='inherit' onClick={() => goTo('password')} sx={focusSx(isTv)}>{globalize.translate('LanternUsePassword')}</Button>
+                    <Button color='inherit' onClick={() => goTo('users')} sx={focusSx(isTv)}>{globalize.translate('ButtonCancel')}</Button>
+                </Box>
+            </>
         );
     } else if (shownMode === 'quick') {
         body = <QuickConnectView code={quickCode} isTv={isTv} onCancel={() => goTo('users')} />;
@@ -394,7 +438,7 @@ const LoginPage: FC = () => {
         );
     }
 
-    const heading = getHeading(shownMode);
+    const heading = getHeading(shownMode, user);
 
     return (
         <SessionCard

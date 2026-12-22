@@ -15,8 +15,6 @@ export interface DisplaySettingsValues {
     /** Lantern: Continue Watching and Next Up as one row. */
     joinWatchRows: boolean;
     language: string;
-    /** This device uses the Lantern interface (beta). Stored per device, like the layout. */
-    lanternInterface: boolean;
     layout: string;
     libraryPageSize: number;
     maxDaysForNextUp: number;

@@ -7,7 +7,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
 import InputBase from '@mui/material/InputBase';
 import Typography from '@mui/material/Typography';
-import React, { type ChangeEvent, type FC, useCallback, useEffect, useRef } from 'react';
+import React, { type ChangeEvent, type FC, useCallback, useEffect, useRef, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDebounceValue } from 'usehooks-ts';
 
@@ -22,6 +22,7 @@ import globalize from 'lib/globalize';
 import browser from 'scripts/browser';
 import { MOTION, RADIUS, TV } from 'themes/lantern/tokens';
 
+import { useGenresAndTags } from '../hooks/useGenresAndTags';
 import { useSearchSuggestions } from '../hooks/useSearchSuggestions';
 import { getSearchShape } from '../utils/searchShape';
 import { PAGE_GUTTER } from './Billboard';
@@ -123,6 +124,40 @@ const SectionTitle: FC<{ children: string }> = ({ children }) => (
     <Typography component='h2' variant='h6' sx={{ fontWeight: 700, mb: '12px' }}>{children}</Typography>
 );
 
+/** As many genres and tags as fit on a couple of lines. */
+const MAX_SUBJECTS = 24;
+
+/** Genres and tags as buttons to their lists: those that match what's typed, or the genres to browse. */
+const Subjects: FC<{ query: string; parentId?: string }> = ({ query, parentId }) => {
+    const { data } = useGenresAndTags(parentId);
+    const layout = useLayoutMode();
+    const gutter = useGutter();
+    const wanted = query.trim().toLowerCase();
+    const subjects = useMemo(() => (data ?? [])
+        .filter(({ kind, name }) => (wanted ? name.toLowerCase().includes(wanted) : kind === 'genre'))
+        .slice(0, MAX_SUBJECTS), [ data, wanted ]);
+    if (!subjects.length) return null;
+
+    return (
+        <Box component='section' sx={{ px: gutter, mb: '24px' }}>
+            <SectionTitle>{globalize.translate(wanted ? 'LanternGenresAndTags' : 'Genres')}</SectionTitle>
+            <Box className='focuscontainer-x' sx={{ display: 'flex', flexWrap: 'wrap', '&& > *': { mr: '8px', mb: '8px' } }}>
+                {subjects.map(({ name, href }) => (
+                    <Button
+                        key={href}
+                        href={href}
+                        color='inherit'
+                        variant='outlined'
+                        sx={{ borderRadius: '999px', textTransform: 'none', fontWeight: 600, fontSize: layout === 'tv' ? '1.2rem' : undefined }}
+                    >
+                        {name}
+                    </Button>
+                ))}
+            </Box>
+        </Box>
+    );
+};
+
 /** Artwork to browse before typing anything. */
 const Suggestions: FC<{ parentId?: string }> = ({ parentId }) => {
     const { data, isPending } = useSearchSuggestions(parentId);
@@ -208,7 +243,7 @@ const Results: FC<ResultsProps> = ({ query, parentId, collectionType }) => {
 };
 
 /**
- * Search in the Lantern interface (beta). The query lives in the URL, so Back returns to the same results.
+ * Search in the Lantern interface. The query lives in the URL, so Back returns to the same results.
  * Searching from a library (`parentId`, `collectionType`) keeps to that library.
  */
 const LanternSearch: FC = () => {
@@ -230,6 +265,7 @@ const LanternSearch: FC = () => {
                 <Box sx={{ px: gutter, mb: layout === 'tv' ? '40px' : '32px', maxWidth: 960 }}>
                     <SearchBox query={query} onChange={setQuery} />
                 </Box>
+                <Subjects query={debouncedQuery} parentId={parentId} />
                 {debouncedQuery.trim() ? (
                     <Results query={debouncedQuery} parentId={parentId} collectionType={collectionType} />
                 ) : (

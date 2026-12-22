@@ -2,7 +2,11 @@ import type { AuthenticationResult } from '@jellyfin/sdk/lib/generated-client/mo
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api';
 
 import { ServerConnections } from 'lib/jellyfin-apiclient';
+import appSettings from 'scripts/settings/appSettings';
 import Dashboard from 'utils/dashboard';
+
+import { setUnlocked } from './pin';
+import { saveProfile } from './profiles';
 
 /** Why signing in failed, as the existing page tells them apart. */
 export type SignInError = 'invalid' | 'unauthorized' | 'unreachable';
@@ -33,8 +37,11 @@ export function getTargetUrl(url: string | null) {
     return '/home';
 }
 
-/** Hands the session to the app, as the existing page does, and goes on. */
-export async function finishSignIn(result: AuthenticationResult, url: string) {
+/**
+ * Hands the session to the app, as the existing page does, and goes on. `isTrusted` when a password, a PIN or a code
+ * was given for it: otherwise a profile with a PIN still asks for it.
+ */
+export async function finishSignIn(result: AuthenticationResult, url: string, isTrusted: boolean) {
     const serverId = result.ServerId;
     if (!serverId) throw new Error('serverId is required');
     const apiClient = ServerConnections.getOrCreateApiClient(serverId);
@@ -42,6 +49,8 @@ export async function finishSignIn(result: AuthenticationResult, url: string) {
     const legacyClient = apiClient as unknown as { onAuthenticated: (client: unknown, auth: AuthenticationResult) => Promise<void> };
     await legacyClient.onAuthenticated(apiClient, result);
     ServerConnections.setLocalApiClient(apiClient);
+    setUnlocked(isTrusted ? result.User?.Id : undefined);
+    if (appSettings.enableAutoLogin() !== false) saveProfile(result);
     void Dashboard.navigate(url || 'home');
 }
 
