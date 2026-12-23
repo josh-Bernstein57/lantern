@@ -1,6 +1,6 @@
 # Lantern Server — Plan
 
-Status: proposal, nothing built yet · Repo for the server: to be decided (see §10)
+Status: agreed, Phase 0 starting · Repo for the server: `lantern-server` (see §10)
 
 **Lantern Server** would be a media server of our own, written from scratch in Rust, that replaces the Jellyfin
 server. Together with the Lantern interface it makes one product, simply called **Lantern**.
@@ -196,13 +196,13 @@ throughout, so Jellyfin stays the safety net until Lantern Server is ready.
 - **The name.** "Lantern" is already used by other software (for example a well-known VPN). Check it before
   distributing widely, as the design plan already says.
 
-## 10. Decisions for you
+## 10. Decisions
 
-1. **Where the server lives.** *Suggested:* its own repository, `lantern-server`, like `lantern-androidtv`. This
+1. ~~Where the server lives?~~ **Decided:** its own repository, `lantern-server`, like `lantern-androidtv`. This
    repository is a GPL fork of `jellyfin-web`; a separate one keeps the server's licence and history clearly ours.
-2. **The server's licence.** *GPL-3.0* or *AGPL-3.0* keeps every copy open (AGPL also covers people who only run it
-   as a service for others); *MIT* or *Apache-2.0* lets anyone do anything, including closed copies. *Suggested:*
-   AGPL-3.0, if the aim is that Lantern stays open.
-3. **First system.** *Suggested:* Windows, since that's where our own server runs; Linux and Docker come almost for
+2. ~~The server's licence?~~ **Decided:** AGPL-3.0, so every copy stays open, including copies others only run as a
+   service.
+3. ~~First system?~~ **Decided:** Windows, since that's where our own server runs. Linux and Docker come almost for
    free from CI; macOS and Synology in Phase 4.
-4. **Which TV apps must work first.** The ones on the TVs at home decide the order of tests in Phase 3.
+4. ~~Which TV apps must work first?~~ **Decided:** the apps on the TVs at home. Which apps those are still needs
+   writing down before Phase 3.
