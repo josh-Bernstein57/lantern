@@ -11,6 +11,7 @@ It is not affiliated with or endorsed by the Jellyfin project. It works with sta
 Jellyfin servers and aims to give them a modern, cinematic interface for desktop, mobile and TV.
 
 - Design plan and roadmap: [docs/DESIGN_PLAN.md](docs/DESIGN_PLAN.md)
+- Plan for Lantern Server, a media server of our own in Rust (proposal): [docs/SERVER_PLAN.md](docs/SERVER_PLAN.md)
 - Every upstream file Lantern changes: [CHANGES-FORK.md](CHANGES-FORK.md)
 - **Install Lantern on a server you already have, as a plugin:** [plugin/README.md](plugin/README.md)
 - **Run Jellyfin + Lantern on a Synology NAS:** [deploy/synology/README.md](deploy/synology/README.md)
