@@ -1,6 +1,7 @@
 # Lantern Server — Plan
 
-Status: agreed, Phase 0 starting · Repo for the server: `lantern-server` (see §10)
+Status: agreed on 2026-12-23 · The server is built in its own repository, `lantern-server` (private for now), whose
+`docs/PLAN.md` is the up-to-date copy of this plan, with progress. This file is the version that was agreed.
 
 **Lantern Server** would be a media server of our own, written from scratch in Rust, that replaces the Jellyfin
 server. Together with the Lantern interface it makes one product, simply called **Lantern**.
