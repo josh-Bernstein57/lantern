@@ -57,6 +57,7 @@ Upstream base: `jellyfin/jellyfin-web` `master` @ `3bd64bb1` (2026-12-14).
 |---|---|
 | `CHANGES-FORK.md` | This file |
 | `docs/DESIGN_PLAN.md` | Design plan and roadmap |
+| `docs/SERVER_PLAN.md` | Plan for Lantern Server, a Jellyfin-compatible media server of our own in Rust (proposal) |
 | `src/assets/img/brand/*` | Placeholder Lantern icon, banners, favicons, touch icons |
 | `.github/workflows/lantern-ci.yml` | Lint, stylelint, type check, tests, builds and Storybook build on `main` and PRs |
 | `.github/workflows/lantern-image.yml` | Builds, smoke-tests and publishes the Lantern container to `ghcr.io` |
