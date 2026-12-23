@@ -2,6 +2,7 @@ import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, type FC } from 'react';
 
+import { useRefreshHomeOnChange } from 'apps/modern/features/lantern/hooks/useRefreshHome';
 import { EventType } from 'constants/eventType';
 import { useApi } from 'hooks/useApi';
 import Events from 'utils/events';
@@ -10,6 +11,8 @@ import Events from 'utils/events';
 const QueryClientEventHandler: FC = () => {
     const queryClient = useQueryClient();
     const { api, user } = useApi();
+    // Here rather than on Home, which usually isn't mounted while something plays
+    useRefreshHomeOnChange();
 
     const clearQueries = useCallback(() => (
         queryClient.clear()
