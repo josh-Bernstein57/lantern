@@ -10,6 +10,7 @@ import { SortOrder } from '@jellyfin/sdk/lib/generated-client/models/sort-order'
 import { getArtistApi } from '@jellyfin/sdk/lib/utils/api/artist-api';
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
 import { getPersonApi } from '@jellyfin/sdk/lib/utils/api/person-api';
+import { getUserDataApi } from '@jellyfin/sdk/lib/utils/api/user-data-api';
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -237,8 +238,25 @@ const getBillboardQuery = (api: Api | undefined, userId: string | undefined) => 
     staleTime: Infinity
 });
 
-/** The title featured at the top of Home. */
+/**
+ * The featured title's watch state: where the user stopped, whether they finished it. Apart from the pick so it can
+ * go out of date (it's one of Home's queries) without the pick changing.
+ */
+const getBillboardUserDataQuery = (api: Api | undefined, userId: string | undefined, pick: BaseItemDto | null | undefined, pickedAt: number) => queryOptions({
+    queryKey: [ 'User', userId, 'LanternBillboardUserData', pick?.Id ],
+    queryFn: async ({ signal }) => (await getUserDataApi(api!).getItemUserData({ itemId: pick!.Id!, userId }, { signal })).data,
+    // What came with the pick, as old as the pick: no second request for a pick just made
+    initialData: pick?.UserData,
+    initialDataUpdatedAt: pickedAt,
+    enabled: !!api && !!userId && !!pick?.Id
+});
+
+/** The title featured at the top of Home, with its current watch state. */
 export const useBillboardItem = () => {
     const { api, user } = useApi();
-    return useQuery(getBillboardQuery(api, user?.Id));
+    const query = useQuery(getBillboardQuery(api, user?.Id));
+    const pick = query.data;
+    const { data: userData } = useQuery(getBillboardUserDataQuery(api, user?.Id, pick, query.dataUpdatedAt));
+    const data = useMemo(() => (pick && userData && userData !== pick.UserData ? { ...pick, UserData: userData } : pick), [ pick, userData ]);
+    return { ...query, data };
 };
